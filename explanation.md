@@ -5,7 +5,6 @@ EcoDrive is a web-based **Pollution Under Control (PUC) Certificate Management S
 The system connects vehicle owners, PUC testing centre staff, and police through a centralized platform. It helps vehicle owners monitor certificate validity, allows authorized PUC updaters to upload new certificates, and enables police to identify vehicles with overdue certificates.
 
 ---
-
 ## 1. Project Objectives
 
 - Digitize the process of managing vehicle PUC certificates.
