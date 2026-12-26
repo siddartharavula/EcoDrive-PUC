@@ -1,397 +1,200 @@
-# EcoDrive – Smart Vehicle Pollution Control & PUC Management System
+# ecoDrive | Vehicle pollution certificates
 
-EcoDrive is a web-based **Pollution Under Control (PUC) Certificate Management System** designed to simplify vehicle pollution certificate tracking, automate expiry monitoring, and support enforcement of pollution regulations.
+ecoDrive helps vehicle owners track Pollution Under Control (PUC) certificates, compare emission tests and find testing centres around Hyderabad. Testing staff can upload reports and correct readings. Police accounts can review overdue vehicles in the app.
 
-The system connects vehicle owners, PUC testing centre staff, and police through a centralized platform. It helps vehicle owners monitor certificate validity, allows authorized PUC updaters to upload new certificates, and enables police to identify vehicles with overdue certificates.
+This is an academic web application. Certificate checks use ecoDrive’s own database. The overdue list is an internal workflow and sends no reports to an external police system.
 
----
-## 1. Project Objectives
+[Run locally](#run-locally) · [Account access](#account-access) · [Certificate workflow](#certificate-workflow) · [Dashboard and tools](#dashboard-and-tools) · [AI assistant](#ai-assistant) · [Project structure](#project-structure) · [Tests](#tests) · [Deployment](#deployment)
 
-- Digitize the process of managing vehicle PUC certificates.
-- Allow vehicle owners to track their vehicle details and certificate validity.
-- Enable PUC testing centre staff to upload and update certificates.
-- Automatically calculate certificate expiry dates.
-- Help users identify certificates approaching expiry or already expired.
-- Forward vehicles with overdue certificates to the police after the grace period.
-- Provide police with a centralized interface to manage forwarded vehicles.
+## Run locally
 
-## 2. Key Features
+Use Node.js 24 with npm, a MongoDB database (local or Atlas) and a Cloudinary account. The backend checks for Cloudinary credentials at startup, even if you only want to view the dashboard. AI services are optional.
 
-### User Authentication and Role-Based Access
+### 1. Install dependencies
 
-EcoDrive supports different user roles with access to specific functionalities:
+Open PowerShell in the project root. The frontend and backend each have their own package lock.
 
-- **Vehicle Owner:** Register, log in, add vehicles, and track PUC certificate status.
-- **PUC Updater:** Upload and update PUC certificates for registered vehicles.
-- **Police:** View vehicles forwarded for overdue PUC certificates and mark enforcement actions as completed.
-- **Admin:** Access administrative functionality.
-
-### Vehicle Management
-
-- Register and manage vehicle details.
-- Store registration number, manufacturer, model, fuel type, and other vehicle information.
-- View registered vehicles and their associated PUC certificates.
-
-### PUC Certificate Management
-
-- Upload PUC certificate details.
-- Store certificate information and test results.
-- Calculate certificate expiry dates automatically.
-- View uploaded certificates.
-
-### Automatic PUC Status Tracking
-
-The system determines certificate status based on its expiry date:
-
-| Status | Description |
-|---|---|
-| Valid | Certificate has more than 10 days remaining. |
-| Expiring Soon | Certificate expires within 10 days. |
-| Expired – Update Pending | Certificate has expired, but the 10-day grace period is still active. |
-| Forwarded to Police | The 10-day grace period has elapsed. |
-| Caught by Police | Police have marked the vehicle as caught. |
-
-Uploading a new PUC certificate starts a new tracking cycle and resets the previous police-caught status.
-
-### Police Overdue Management
-
-- Display vehicles forwarded after the grace period.
-- Search vehicles using registration numbers.
-- View vehicle and certificate details.
-- Sort overdue vehicles by expiry date.
-- Mark vehicles as caught through a confirmation action.
-- Synchronize the caught status across the system.
-
----
-
-## 3. Technology Stack
-
-| Layer | Technologies |
-|---|---|
-| Frontend | React.js, Vite, Tailwind CSS |
-| Backend | Node.js, Express.js |
-| Database | MongoDB |
-| Authentication | JSON Web Tokens (JWT) |
-| API Communication | REST APIs |
-| File Upload | Multer and Cloudinary |
-| Development Tools | VS Code, Git, GitHub, Postman |
-| Frontend Deployment | Vercel |
-| Backend Deployment | Render |
-
----
-
-## 4. System Architecture
-
-EcoDrive follows a client-server architecture.
-
-1. The React frontend provides the user interface.
-2. The frontend communicates with the backend using REST API requests.
-3. The Express.js backend handles authentication, vehicle management, and PUC operations.
-4. MongoDB stores user, vehicle, and certificate information.
-5. Cloudinary is used for certificate file storage.
-6. The backend processes certificate expiry information and determines vehicle status.
-7. The frontend displays the latest information based on the authenticated user's role.
-
----
-
-## 5. Project Folder Structure
-
-```text
-EcoDrive/
-│
-├── backend/
-│   ├── config/
-│   ├── controllers/
-│   ├── middleware/
-│   ├── models/
-│   ├── routes/
-│   ├── server.js
-│   └── package.json
-│
-├── frontend/
-│   ├── public/
-│   ├── src/
-│   │   ├── assets/
-│   │   ├── components/
-│   │   ├── pages/
-│   │   ├── App.jsx
-│   │   └── main.jsx
-│   ├── package.json
-│   └── index.html
-│
-└── README.md
+```powershell
+npm.cmd ci --prefix backend
+npm.cmd ci --prefix frontend
+if (-not (Test-Path backend/.env)) {
+    Copy-Item backend/.env.example backend/.env
+}
 ```
 
-*Note: The structure above shows the main project directories. Actual files and folders may vary slightly.*
+### 2. Configure the backend
 
----
+Edit `backend/.env` using [the example file](backend/.env.example) as a guide. Keep real credentials in the backend environment. Git ignores `backend/.env`.
 
-## 6. Installation and Setup
+| Setting | What to supply |
+| --- | --- |
+| `PORT` | Use `5050` to match the development proxy. |
+| `MONGODB_URI` | A connection string for your database, such as `mongodb://127.0.0.1:27017/ecodrive` for a local server. |
+| `JWT_SECRET` | A long, random, private value for signing login tokens. |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Credentials from the same Cloudinary account. |
+| `GROQ_API_KEY` | Optional server key for Groq. Leave blank to use local answers. |
+| `OLLAMA_MODEL` | Keep `off` for direct answers without a model, or specify an installed Ollama model when Groq is disabled. |
+| `SERVE_FRONTEND` | Keep `false` during development. Set to `true` to serve the built website from Express. |
 
-Follow these steps to run EcoDrive on your local machine.
+### 3. Start both servers
 
-### Prerequisites
+Open two PowerShell terminals in the project root. In the first, start the API with automatic restarts on code changes.
 
-Install the following software and create the required accounts:
-
-- **Node.js and npm:** To run the frontend and backend.
-- **MongoDB Atlas account:** To host the database, or use a local MongoDB installation.
-- **Cloudinary account:** To store uploaded PUC certificates.
-- **Visual Studio Code:** Recommended code editor.
-- **Web browser:** Google Chrome or any modern browser.
-
-### Step 1: Download the Project
-
-1. Open the EcoDrive GitHub repository.
-2. Click the **Code** button.
-3. Select **Download ZIP**.
-4. Extract the downloaded ZIP file.
-5. Open the extracted `EcoDrive` folder in Visual Studio Code.
-
-### Step 2: Configure the Backend
-
-Open the VS Code terminal and navigate to the backend directory:
-
-```bash
-cd backend
+```powershell
+npm.cmd run server --prefix backend
 ```
 
-Install the backend dependencies:
+In the second, start the React development server.
 
-```bash
-npm install
+```powershell
+npm.cmd run dev --prefix frontend
 ```
 
-Create a `.env` file inside the `backend` directory.
+Open the address Vite prints, usually [http://localhost:5173](http://localhost:5173). In development, [http://localhost:5050/](http://localhost:5050/) returns the backend health message.
 
-Add the following configuration:
+The frontend calls relative `/api` paths. [Vite](frontend/vite.config.js) forwards those requests to port `5050`. If you change `PORT`, update the proxy target too. No frontend API key or `VITE_API_URL` is required.
 
-```env
-PORT=5050
-MONGODB_URI=your_mongodb_connection_string
-JWT_SECRET=your_secret_key
+## Account access
 
-CLOUDINARY_CLOUD_NAME=your_cloudinary_cloud_name
-CLOUDINARY_API_KEY=your_cloudinary_api_key
-CLOUDINARY_API_SECRET=your_cloudinary_api_secret
+Visitors can browse the home page, use **PUC centres** and register at `/login`. Registration creates a vehicle owner account. Sign in with an email address, phone number or driving licence number and a password. Testing staff, police and admin roles must be assigned separately by the database operator.
+
+| Account | Available pages |
+| --- | --- |
+| All signed-in accounts | Dashboard (`/insights/report`), Verify PUC (`/insights/verify`) and Ask ecoDrive (`/insights/assistant`) |
+| Vehicle owner (`user`) | My vehicles (`/track`), Test history (`/insights/history`) and Notifications (`/insights/inbox`) |
+| Testing staff (`puc_updater`) | Upload (`/upload`) and Upload history (`/insights/audit`) for their own uploads |
+| Police (`police`) | Overdue (`/overdue`) and the action to mark a vehicle as caught |
+| Administrator (`admin`) | All of these pages, corrections for any upload and management of verified centre listings |
+
+Opening a private URL such as `/track` while signed out redirects to login. After sign-in, the app returns the user to the requested page if their role allows it. The backend checks the session and permissions separately. Login tokens expire after seven days.
+
+## Certificate workflow
+
+1. **Register the vehicle.** In **My vehicles**, the owner adds the registration number, vehicle type, manufacturer, model, fuel type and manufacturing year.
+2. **Record the test.** In **Upload**, testing staff enter the registration number, unique certificate number, centre name and code, test date, printed expiry date and emission readings. Attach a PDF, JPG or PNG up to 5 MB. The registration must match exactly one vehicle.
+3. **Review the result.** The owner can open the certificate from **My vehicles** and compare readings in **Test history**. MongoDB stores the test details and the link to the file in Cloudinary.
+4. **Renew the certificate.** Staff upload a new test. The previous reports remain in the history. The newest test date determines the current certificate, with upload time breaking ties. Uploading an older report does not replace a newer test.
+
+The upload form requires the expiry date printed on the certificate. For API submissions that omit it, the backend calculates six calendar months from the test date, using the last day of the target month if necessary.
+
+### How expiry affects the owner and police views
+
+ecoDrive uses Indian Standard Time (IST) and counts the expiry date as a valid day. The dashboard counts expiring certificates as valid until that day ends.
+
+| Time relative to expiry | What happens in ecoDrive |
+| --- | --- |
+| No certificate on file | The dashboard counts the vehicle under **No record**. |
+| More than 10 days left | **My vehicles** shows a valid certificate. |
+| 10 days left through the expiry date | The owner sees **Expiring Soon**. |
+| 1 to 10 days after expiry | The dashboard counts the certificate as expired. **My vehicles** shows **Expired — Update Pending**. |
+| 11 or more days after expiry | The vehicle appears in **Overdue** unless already marked as caught. |
+
+For example, a certificate expiring on **10 November** remains valid that day. It counts as expired from **11 November** and appears in the police queue on **21 November** if it has not been renewed. The ten-day wait is an app rule and does not extend certificate validity.
+
+Police can search by registration number and confirm **Caught** to remove a vehicle from the queue. The owner sees the updated status. A new upload clears the caught flag only when it becomes the latest test and is still valid.
+
+## Dashboard and tools
+
+### Compliance dashboard
+
+**Dashboard → Overview** counts each vehicle once and groups registrations by vehicle type. The chart shows the percentage with a valid PUC out of all registered vehicles, including those without a certificate. For example, two valid certificates, one expired certificate and one missing record give a 50% valid rate.
+
+Owners see their own vehicles. Testing staff, police and admins see totals across all registrations. Personal pages such as **My vehicles**, **Test history** and **Notifications** stay linked to the signed-in account, including for admins.
+
+### Notifications
+
+The inbox shows the current renewal reminder and reports uploaded or corrected in the last 30 days. Reminder stages begin at 30, 14, 7 and 1 day before expiry, on the expiry date and after expiry. A result links to test history. A renewal reminder links to the centre finder.
+
+The app checks for updates every minute while open and when the window regains focus. Choose **Enable browser alerts** in **Notifications** and allow the browser permission to see optional alerts. Read status and preferences are specific to the account and browser. The app does not send email, SMS or background alerts after it closes.
+
+### Test history
+
+Select a registration under **Dashboard → Test history** to view reports newest first. The charts show carbon monoxide (CO) as a percentage and hydrocarbons (HC) in parts per million (ppm). With two or more tests, each chart shows the change from the previous test to the latest one.
+
+### Verification and corrections
+
+- **Verify PUC** looks up a registration number and certificate number together. A match shows the recorded test details and a status of **Valid**, **Expired** or **Superseded**. Superseded means a newer test exists for the vehicle. This check does not contact a government registry.
+- **Upload history** lets testing staff find an upload by certificate number and correct CO or HC readings. A correction requires a reason. The audit entry stores the previous and revised readings, who made the change and when. The original certificate file stays unchanged.
+- If another person has edited the record, refresh it before submitting a correction again.
+
+### Nearby PUC centres
+
+Open **PUC centres** at `/insights/centres` without signing in. Search by area, name or code, or allow location access to sort by straight-line distance. The browser calculates distance on the device. **Get directions** opens Google Maps.
+
+The directory includes [seven public Hyderabad listings](frontend/src/centres.js). A public listing alone does not establish current authorisation. Use the **admin-verified** filter to restrict results to entries that ecoDrive admins have checked. Each admin entry requires a source URL and an authorisation end date. Expired or withdrawn entries disappear from the verified directory.
+
+## AI assistant
+
+Open **Ask ecoDrive** after signing in. The backend retrieves information from a short PUC guide and the signed-in account’s records. A phone or laptop only needs a browser.
+
+| Example question | How ecoDrive answers |
+| --- | --- |
+| “How many vehicles do I have?” | Counts all registrations on the account, including vehicles without a certificate. For three vehicles, it replies “You have 3 vehicles.” |
+| “Just the number” | Uses the previous vehicle question and returns `3` in this example. |
+| “How many are expired?” | Checks the latest certificate for each vehicle in the selection. |
+| “What do CO and HC mean?” | Uses the PUC guide to explain the readings. |
+
+Common lookups run directly on the backend. For other questions, the configuration determines how the assistant responds.
+
+- **Direct answers** are the default in `.env.example`. Leave `GROQ_API_KEY` blank and `OLLAMA_MODEL=off`. No model installation is needed.
+- **Groq** uses `openai/gpt-oss-120b` when a server key is present. The backend masks common identifiers in the question and sends the question, public guide and optional topic. It keeps stored profiles, vehicle records and previous messages out of the Groq request. Avoid entering sensitive information in free text. If Groq is unavailable or rate-limited, the app falls back to retrieved facts.
+- **Ollama** is optional on the backend machine. Leave the Groq key blank, run Ollama on `127.0.0.1:11434` and set `OLLAMA_MODEL` to an installed model name. The local model receives the question and retrieved facts.
+
+Restart the backend after changing the configuration. See [the assistant and deployment notes](backend/INSIGHTS.md) for more detail.
+
+## Project structure
+
+The React 19 frontend uses Vite, React Router and Tailwind CSS 4. The Node.js backend uses Express 5 and Mongoose. MongoDB stores users, vehicles, certificates with correction history, and admin-managed centres. Multer handles uploads and Cloudinary stores the files.
+
+| Code | Responsibility |
+| --- | --- |
+| [App.jsx](frontend/src/App.jsx), [navigation.js](frontend/src/navigation.js), [useSession.js](frontend/src/useSession.js) | Page routes, role checks, sign-in redirects and session validation |
+| [Pages](frontend/src/pages), [components](frontend/src/components), [ui.js](frontend/src/ui.js) | Screens, shared controls, brand styling and Tailwind classes |
+| [insights.js](frontend/src/insights.js) | Dashboard requests and browser notifications |
+| [server.js](backend/server.js), [app.js](backend/app.js) | Database connection, API routes, health checks and optional frontend hosting |
+| [Models](backend/models), [controllers](backend/controllers), [middleware](backend/middleware) | Account and vehicle data, certificates, authentication and upload handling |
+| [routes/insights.js](backend/routes/insights.js), [compliance.js](backend/compliance.js) | Reports, reminders, verification, audit entries and centre records |
+| [assistant.js](backend/assistant.js), [vehicleAnswers.js](backend/vehicleAnswers.js), [groq.js](backend/groq.js) | Record retrieval, follow-up questions and model integration |
+
+### API groups
+
+| Base path | Operations |
+| --- | --- |
+| `/api/auth` | Register, log in and check the current session |
+| `/api/vehicles` | Add, list and remove the account’s vehicles |
+| `/api/puc` | Upload certificates, list personal reports, review overdue vehicles and mark vehicles as caught |
+| `/api/insights` | Fetch reports and alerts, verify certificates, review and correct uploads, ask questions and manage centre listings |
+
+## Tests
+
+Run these checks from the project root after installing both sets of dependencies.
+
+```powershell
+npm.cmd run lint --prefix frontend
+npm.cmd run build --prefix frontend
+node --test frontend/tests/navigation.test.js
+node --test backend/tests/assistant.test.js backend/tests/groq.test.js backend/tests/insights.test.js
 ```
 
-Replace the placeholder values with your actual MongoDB and Cloudinary credentials.
+The tests cover page permissions, assistant answers, follow-ups, Groq failures and renewal dates. The isolated API test is skipped unless `ECO_TEST_MONGOD` points to a local MongoDB server executable. To include it, adjust this example path to match your MongoDB installation and rerun the API tests.
 
-**Important:** Never share your `.env` file or upload it to GitHub. It contains private credentials and secret keys.
-
-Start the backend server:
-
-```bash
-npm run dev
+```powershell
+$env:ECO_TEST_MONGOD = "C:\Program Files\MongoDB\Server\8.2\bin\mongod.exe"
+node --test backend/tests/insights.test.js
 ```
 
-If the project uses a different development script, check the `scripts` section in `backend/package.json` and run the appropriate command.
+The integration test starts a temporary MongoDB instance with sample users. Tests simulate Groq requests and Cloudinary uploads. They do not need production credentials.
 
-The backend should run on:
+## Deployment
 
-```text
-http://localhost:5050
+Express can serve the website and API from one address. Keep the `frontend` and `backend` directories together, install dependencies and configure the backend as above. Stop the development API first if it is using the same port.
+
+```powershell
+npm.cmd run build --prefix frontend
+$env:SERVE_FRONTEND = "true"
+npm.cmd start --prefix backend
 ```
 
-### Step 3: Configure the Frontend
+With the example port, open [http://localhost:5050](http://localhost:5050). The health endpoint moves to [`/api/health`](http://localhost:5050/api/health). Express serves `frontend/dist` and handles direct visits to React routes. Rebuild after frontend changes.
 
-Open a second terminal in VS Code.
-
-Navigate to the frontend directory:
-
-```bash
-cd frontend
-```
-
-Install the frontend dependencies:
-
-```bash
-npm install
-```
-
-If the frontend uses an environment variable for the backend URL, create a `.env` file inside the `frontend` directory:
-
-```env
-VITE_API_URL=http://localhost:5050
-```
-
-Use the exact environment variable name expected by your frontend API configuration.
-
-Start the frontend development server:
-
-```bash
-npm run dev
-```
-
-### Step 4: Access the Application
-
-After starting the frontend, Vite will display a local development URL in the terminal.
-
-Usually, it is:
-
-```text
-http://localhost:5173
-```
-
-Open this URL in your web browser to access EcoDrive.
-
-**Note:** Keep both the frontend and backend servers running while using the application. Ensure MongoDB and Cloudinary are configured correctly before testing database operations and certificate uploads.
-
----
-
-## 7. How to Use EcoDrive
-
-### Vehicle Owner
-
-1. Open the EcoDrive application.
-2. Register an account or log in.
-3. Add your vehicle details.
-4. Navigate to the Track section.
-5. View your vehicle's PUC certificate status and expiry date.
-6. View the uploaded certificate when available.
-7. Contact an authorized PUC testing centre to obtain an updated certificate when required.
-
-### PUC Updater
-
-1. Log in using an authorized PUC updater account.
-2. Access the certificate upload section.
-3. Select the registered vehicle.
-4. Enter the certificate details and test results.
-5. Upload the PUC certificate.
-6. Submit the information.
-
-The system updates the latest certificate and resets the vehicle's previous police-caught status.
-
-### Police
-
-1. Log in using an authorized police account.
-2. Navigate to the Overdue section.
-3. View vehicles forwarded after the grace period.
-4. Search for vehicles using their registration numbers.
-5. Review the vehicle and certificate details.
-6. Select the **Caught** button when taking the relevant enforcement action.
-7. Confirm the action in the confirmation dialog.
-
-After confirmation, the vehicle disappears from the Overdue list, and its owner can see the updated status on the Track page.
-
----
-
-## 8. PUC Certificate Expiry Workflow
-
-EcoDrive follows an automated certificate lifecycle:
-
-```text
-       PUC Certificate Uploaded
-                  |
-                  v
-           Certificate Valid
-                  |
-                  v
-             Expiring Soon
-                  |
-                  v
-          Certificate Expires
-                  |
-                  v
-          10-Day Grace Period
-                  |
-                  v
-          Forwarded to Police
-                  |
-                  v
-          Police Marks Caught
-```
-
-Uploading a new PUC certificate at any stage starts a fresh tracking cycle.
-
-The latest uploaded certificate is considered when determining the vehicle's current PUC status.
-
----
-
-## 9. Database Models
-
-EcoDrive uses MongoDB to store and manage application data.
-
-The main database models include:
-
-### User
-
-Stores user account information, authentication details, and role information.
-
-### Vehicle
-
-Stores vehicle details such as:
-
-- Owner reference
-- Registration number
-- Vehicle type
-- Manufacturer
-- Model
-- Fuel type
-- Manufacturing year
-- Police-caught status
-
-### PUC Certificate
-
-Stores certificate-related information, including:
-
-- Vehicle reference
-- Certificate number
-- Test date
-- Expiry date
-- CO and HC test results
-- Certificate file URL
-- Uploaded-by information
-
----
-
-## 10. Deployment
-
-EcoDrive can be deployed using the following services:
-
-| Component | Platform |
-|---|---|
-| Frontend | Vercel |
-| Backend | Render |
-| Database | MongoDB Atlas |
-| Certificate Storage | Cloudinary |
-| Source Code | GitHub |
-
-### Deployment Steps
-
-1. Push the project source code to GitHub.
-2. Deploy the frontend directory using Vercel.
-3. Deploy the backend directory using Render.
-4. Configure the backend environment variables on Render.
-5. Configure the frontend API URL to point to the deployed backend.
-6. Update backend CORS settings to allow requests from the deployed frontend domain.
-7. Verify authentication, vehicle management, and certificate uploads.
-
----
-
-## 11. Future Enhancements
-
-- Automated email and SMS reminders for certificate renewals.
-- Integration with government-authorized PUC databases.
-- AI/ML-based prediction of potential vehicle pollution defects.
-- Advanced analytics and pollution monitoring dashboards.
-- Improved reporting and enforcement analytics.
-
----
-
-## 12. Contributors
-
-**Project Name:** EcoDrive – Smart Vehicle Pollution Control & PUC Management System
-
-**Project Type:** Full-Stack Web Application
-
-**Technology:** MERN Stack
-
-Developed as an academic project to demonstrate full-stack web development, database management, authentication, REST API integration, and real-world workflow automation.
-
----
-
-## 13. License
-
-This project is developed for educational and demonstration purposes.
+For a hosted deployment, set `SERVE_FRONTEND=true` and the backend credentials in the host environment. Serve the site over HTTPS so phones can request location and notification permissions where supported. A separate frontend host must forward `/api` requests to Express. Hosting the frontend files alone will not run the database or API.
