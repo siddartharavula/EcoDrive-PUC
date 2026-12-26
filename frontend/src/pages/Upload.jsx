@@ -1,32 +1,29 @@
+import { container } from "../ui";
 
 import React from "react";
-import Navbar from "../components/navbar";
-import Footer from "../components/footer";
+
+
 import PucForm from "../components/PucForm";
 
 const Upload = () => {
   return (
-    <div className="min-h-screen bg-gray-900 text-white">
+    <div className="min-h-[75dvh] bg-radial-[at_15%_0%] from-emerald-950/50 via-gray-900 to-gray-900 wrap-anywhere">
 
-      <Navbar />
+      <main className={container + " py-8 lg:py-10"}>
 
-      <main className="max-w-7xl mx-auto px-5 md:px-12 py-12">
-
-        <div className="mb-10">
-          <h1 className="text-3xl md:text-4xl font-bold">
+        <div className="mb-7">
+          <h1 className="text-3xl md:text-4xl font-bold tracking-tight">
             Upload <span className="text-green-500">PUC Certificate</span>
           </h1>
 
           <p className="text-gray-400 mt-3">
-            Add your vehicle details and upload your pollution certificate.
+            Enter the details exactly as they appear on the pollution certificate.
           </p>
         </div>
 
         <PucForm />
 
       </main>
-
-      <Footer />
 
     </div>
   );

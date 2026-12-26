@@ -59,6 +59,15 @@ const pucCertificateSchema = new mongoose.Schema(
       required: [true, "Certificate document is required"],
     },
 
+    centre: { type: String, trim: true, maxlength: 150 },
+    corrections: {
+      type: [{
+        actor: mongoose.Schema.Types.ObjectId, at: Date, reason: String,
+        previousCO: Number, previousHC: Number, co: Number, hc: Number,
+      }],
+      select: false,
+      default: [],
+    },
     // Staff member who uploaded the report.
     uploadedBy: {
       type: mongoose.Schema.Types.ObjectId,
@@ -72,7 +81,7 @@ const pucCertificateSchema = new mongoose.Schema(
 
 // Efficient queries for a user's certificates and vehicle history.
 pucCertificateSchema.index({ user: 1 });
-pucCertificateSchema.index({ vehicle: 1 });
+pucCertificateSchema.index({ vehicle: 1, testDate: -1, createdAt: -1, _id: -1 });
 pucCertificateSchema.index({ expiryDate: 1 });
 
 const PUCCertificate = mongoose.model(

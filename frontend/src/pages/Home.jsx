@@ -1,195 +1,112 @@
-
-import React from "react";
+import Brand from "../components/Brand";
 import { Link } from "react-router-dom";
-import Navbar from "../components/navbar";
-import Footer from "../components/footer";
+import Icon from "../components/Icon";
+import NightRoad from "../components/NightRoad";
+import { container, description, eyebrow, primary, secondary } from "../ui";
 
-function Home() {
-  const token = localStorage.getItem("ecodriveToken");
-  const savedUser = localStorage.getItem("ecodriveUser");
+const actions = {
+  vehicles: ["car", "My vehicles", "Add a vehicle or check when its certificate expires.", "/track"],
+  alerts: ["bell", "Renewal reminders", "See upcoming renewals and turn on browser alerts.", "/insights/inbox"],
+  history: ["history", "Test history", "Compare your vehicle’s latest readings with earlier tests.", "/insights/history"],
+  verify: ["check", "Check a certificate", <>Match a certificate number to a vehicle in <Brand />.</>, "/insights/verify"],
+  audit: ["file", "Upload history", "Review uploaded reports and correct readings.", "/insights/audit"],
+  report: ["dashboard", "Dashboard", "See valid, expired and missing certificates.", "/insights/report"],
+};
 
-  const isLoggedIn = Boolean(token && savedUser);
+const homeActions = {
+  user: ["history", "alerts", "verify"],
+  admin: ["report", "alerts", "audit"],
+  police: ["report", "verify"],
+  puc_updater: ["audit", "verify", "report"],
+};
+
+const pollutants = [
+  ["CO", "Carbon monoxide", "Reduces the amount of oxygen carried in the blood."],
+  ["CO₂", "Carbon dioxide", "Traps heat in the atmosphere and contributes to climate change."],
+  ["NOₓ", "Nitrogen oxides", "Contribute to smog and can irritate the lungs."],
+  ["HC", "Hydrocarbons", "Unburned fuel vapours contribute to ground-level ozone."],
+  ["PM", "Particulate matter", "Fine particles can travel deep into the lungs."],
+  ["SO₂", "Sulfur dioxide", "Contributes to acid rain and can damage vegetation."],
+];
+
+export default function Home({user}) {
+  const role = user?.role;
+  const [to, label] = !user ? ["/login", "Get started"]
+    : role === "puc_updater" ? ["/upload", "Upload certificate"]
+    : role === "police" ? ["/overdue", "Overdue vehicles"]
+    : ["/track", "My vehicles"];
+  const cards = homeActions[role] || ["vehicles", "alerts", "history"];
 
   return (
-    <div className="bg-gray-900 text-white">
-      <Navbar />
-
-      <section className="py-20 flex flex-col justify-center items-center text-center px-8">
-        <h1 className="text-6xl font-extrabold text-green-400">
-          Drive Clean. Breath Clean.
-        </h1>
-        <p className="mt-8 text-xl text-gray-300 max-w-3xl leading-9">
-          EcoDrive helps vehicle owners manage Pollution Under Control (PUC)
-          certificates, monitor emissions, receive expiry reminders and
-          contribute towards a cleaner and healthier environment.
-        </p>
-      </section>
-
-      <section className="px-12 py-24">
-        <h2 className="text-4xl font-bold text-green-400 mb-8">
-          Why Air Pollution Matters
-        </h2>
-        <p className="text-gray-300 text-2xl leading-9">
-          Air pollution has become one of the world's most serious environmental
-          challenges. Millions of people suffer from respiratory illnesses,
-          cardiovascular diseases and reduced quality of life because of
-          polluted air. Rapid urbanization, industrial growth and increasing
-          vehicle usage have significantly worsened air quality across cities.
-        </p>
-      </section>
-
-      <section className="bg-gray-800 px-12 py-24">
-        <h2 className="text-4xl font-bold text-green-400 mb-8">
-          Vehicles: A Major Source of Pollution
-        </h2>
-        <p className="text-gray-300 text-2xl leading-9">
-          Petrol and diesel vehicles release harmful gases during combustion.
-          Poorly maintained engines emit even larger quantities of pollutants,
-          increasing health risks and environmental damage.
-        </p>
-
-        <div className="grid md:grid-cols-3 gap-8 mt-14">
-          <div className="bg-gray-700 rounded-xl p-8">
-            <h3 className="text-2xl font-bold text-green-400 mb-4">
-              Carbon Monoxide
-            </h3>
-            <p className="text-gray-300">
-              A poisonous gas that reduces oxygen delivery to body tissues,
-              causing dizziness, headaches and serious health issues.
+    <main>
+      <section className="overflow-hidden">
+        <div className={container + " relative isolate flex flex-col-reverse md:min-h-[clamp(27rem,calc(100svh-13.5rem-3px),58rem)] md:flex-row md:items-center"}>
+          <NightRoad />
+          <div className="pt-10 md:w-[52%] md:py-12">
+            <h1 className="mb-5 text-[clamp(2.4rem,11.4vw,4rem)] leading-[1.05] font-bold tracking-tighter md:text-[clamp(2.9rem,min(6.55vw,11svh),7.25rem)]">
+              Drive clean.<br/><span className="text-green-400">Breathe clean.</span>
+            </h1>
+            <p className="max-w-[28rem] text-base leading-relaxed text-slate-300 lg:text-lg 2xl:max-w-lg 2xl:text-xl">
+              Check your Pollution Under Control (PUC) certificate, set renewal reminders and find a nearby testing centre.
             </p>
-          </div>
-
-          <div className="bg-gray-700 rounded-xl p-8">
-            <h3 className="text-2xl font-bold text-green-400 mb-4">
-              Carbon Dioxide
-            </h3>
-            <p className="text-gray-300">
-              A greenhouse gas responsible for global warming and climate
-              change.
-            </p>
-          </div>
-
-          <div className="bg-gray-700 rounded-xl p-8">
-            <h3 className="text-2xl font-bold text-green-400 mb-4">
-              Nitrogen Oxides
-            </h3>
-            <p className="text-gray-300">
-              Causes smog, acid rain and severe respiratory diseases.
-            </p>
-          </div>
-
-          <div className="bg-gray-700 rounded-xl p-8">
-            <h3 className="text-2xl font-bold text-green-400 mb-4">
-              Hydrocarbons
-            </h3>
-            <p className="text-gray-300">
-              Unburned fuel that contributes to ground-level ozone and air
-              pollution.
-            </p>
-          </div>
-
-          <div className="bg-gray-700 rounded-xl p-8">
-            <h3 className="text-2xl font-bold text-green-400 mb-4">
-              Particulate Matter
-            </h3>
-            <p className="text-gray-300">
-              Tiny particles that enter the lungs and bloodstream causing
-              chronic illnesses.
-            </p>
-          </div>
-
-          <div className="bg-gray-700 rounded-xl p-8">
-            <h3 className="text-2xl font-bold text-green-400 mb-4">
-              Sulfur Dioxide
-            </h3>
-            <p className="text-gray-300">
-              Damages crops, forests and contributes to acid rain.
-            </p>
+            <div className="mt-7 flex flex-col gap-3 min-[365px]:flex-row min-[365px]:flex-wrap">
+              <Link className={primary + " lg:min-h-12 lg:px-5 lg:text-base"} to={to}>{label}<Icon name="arrow" className="hidden size-5 sm:block"/></Link>
+              <Link className={secondary + " lg:min-h-12 lg:px-5 lg:text-base"} to="/insights/centres"><Icon name="pin"/>Find a PUC centre</Link>
+            </div>
+            <a className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-slate-300 transition hover:text-green-300" href="#guide">How it works <Icon name="arrow" className="size-4 rotate-90"/></a>
           </div>
         </div>
       </section>
 
-      <section className="px-12 py-24">
-        <h2 className="text-4xl font-bold text-green-400 mb-8">
-          Why Every Vehicle Needs a PUC Test
-        </h2>
-        <p className="text-gray-300 text-2xl leading-9">
-          A Pollution Under Control (PUC) certificate confirms that your
-          vehicle's emissions are within government-approved limits. Regular
-          testing reduces harmful emissions, improves engine efficiency,
-          increases fuel economy and ensures legal compliance.
-        </p>
-      </section>
-
-      <section className="bg-gray-800 px-12 py-24">
-        <h2 className="text-4xl font-bold text-green-400 mb-10">
-          How EcoDrive Helps
-        </h2>
-        <div className="grid md:grid-cols-4 gap-8">
-          <div className="bg-gray-700 p-6 rounded-xl">Digital PUC Storage</div>
-          <div className="bg-gray-700 p-6 rounded-xl">QR Code Verification</div>
-          <div className="bg-gray-700 p-6 rounded-xl">Expiry Reminders</div>
-          <div className="bg-gray-700 p-6 rounded-xl">Vehicle Emission History</div>
-          <div className="bg-gray-700 p-6 rounded-xl">Admin Dashboard</div>
-          <div className="bg-gray-700 p-6 rounded-xl">Compliance Tracking</div>
-          <div className="bg-gray-700 p-6 rounded-xl">Secure Authentication</div>
-          <div className="bg-gray-700 p-6 rounded-xl">Analytics & Reports</div>
+      <section className="border-y border-white/10 bg-gray-950/50" aria-label="Quick actions">
+        <div className={"grid divide-y divide-white/10 md:divide-x md:divide-y-0 " + (cards.length === 3 ? "md:grid-cols-3" : "md:grid-cols-2")}>
+          {cards.map(key => {
+            const [icon, name, text, url] = actions[key];
+            return (
+              <Link key={key} to={user ? url : "/login"} state={user ? null : {next:url}}
+                className={container + " group flex items-center gap-4 py-5 transition-colors hover:bg-white/5 md:min-h-36 md:gap-3 lg:gap-5"}>
+                <Icon name={icon} className="size-6 shrink-0 text-green-400 md:hidden lg:block lg:size-7"/>
+                <div className="grow">
+                  <h2 className="text-lg font-semibold tracking-tight group-hover:text-green-300">{name}</h2>
+                  <p className="mt-1 max-w-sm text-sm leading-relaxed text-slate-300">{text}</p>
+                </div>
+                <Icon name="arrow" className="size-5 shrink-0 text-slate-400 transition group-hover:translate-x-1 group-hover:text-green-300"/>
+              </Link>
+            );
+          })}
         </div>
       </section>
 
-      <section className="px-12 py-24">
-        <h2 className="text-4xl font-bold text-green-400 text-center mb-16">
-          Why It Matters
-        </h2>
-        <div className="grid md:grid-cols-4 gap-10 text-center">
-          <div>
-            <h1 className="text-5xl font-bold text-green-400">7M+</h1>
-            <p className="mt-4 text-gray-300">
-              Premature deaths linked to air pollution every year.
-            </p>
-          </div>
-
-          <div>
-            <h1 className="text-5xl font-bold text-green-400">24%</h1>
-            <p className="mt-4 text-gray-300">
-              Global CO₂ emissions come from transportation.
-            </p>
-          </div>
-
-          <div>
-            <h1 className="text-5xl font-bold text-green-400">100%</h1>
-            <p className="mt-4 text-gray-300">
-              Digital storage for all your PUC certificates.
-            </p>
-          </div>
-
-          <div>
-            <h1 className="text-5xl font-bold text-green-400">24×7</h1>
-            <p className="mt-4 text-gray-300">
-              Access your vehicle records anytime.
-            </p>
-          </div>
+      <section id="guide" className={container + " grid scroll-mt-20 gap-6 py-12 md:grid-cols-2 md:gap-16 md:py-16"}>
+        <div>
+          <p className={eyebrow}>How it works</p>
+          <h2 className="my-4 text-3xl font-bold tracking-tight lg:text-4xl">New to PUC tests?</h2>
+          <p className={description + " max-w-xl"}>A pollution test checks what comes out of your vehicle’s exhaust. Your certificate shows the test results and when you need to renew it.</p>
         </div>
+        <ol className="divide-y divide-white/10">
+          {["Log in and add your vehicle number and details.", "Take your vehicle to an authorised testing centre.", "Check your report and renewal date in My vehicles."].map((step,i) =>
+            <li key={step} className="flex items-center gap-4 py-4">
+              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-green-400/10 font-semibold text-green-300">{i+1}</span>
+              {step}
+            </li>
+          )}
+        </ol>
       </section>
 
-      {!isLoggedIn && (
-        <section className="bg-green-600 py-20 text-center">
-          <h1 className="text-5xl font-bold">Join EcoDrive Today</h1>
-          <p className="mt-6 text-xl">
-            Keep your vehicle compliant. Protect the environment.
-          </p>
-          <Link
-            to="/login"
-            className="inline-block mt-8 bg-white text-green-700 px-10 py-4 rounded-xl font-bold hover:bg-gray-200 transition"
-          >
-            Get Started
-          </Link>
-        </section>
-      )}
-
-      <Footer />
-    </div>
+      <section className={container + " pb-16"}>
+        <p className={eyebrow}>Air quality</p>
+        <h2 className="my-5 text-3xl font-bold tracking-tight lg:text-4xl">What’s in vehicle exhaust?</h2>
+        <div className="grid gap-x-10 sm:grid-cols-2 lg:grid-cols-3">
+          {pollutants.map(([symbol, name, text]) =>
+            <article key={symbol} className="border-t border-white/15 py-6">
+              <strong className="text-xl font-medium text-green-400">{symbol}</strong>
+              <h3 className="mt-2 text-lg font-semibold">{name}</h3>
+              <p className={description + " max-w-lg"}>{text}</p>
+            </article>
+          )}
+        </div>
+        {!user && <Link className={primary + " mt-8"} to="/login">Add your first vehicle <Icon name="arrow"/></Link>}
+      </section>
+    </main>
   );
 }
-
-export default Home;

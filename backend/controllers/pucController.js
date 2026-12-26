@@ -1,3 +1,4 @@
+import { newest, todayIST } from "../compliance.js";
 
 import PUCCertificate from "../models/PUCCertificate.js";
 import Vehicle from "../models/Vehicle.js";
@@ -45,9 +46,11 @@ export const addPUC = async (req, res) => {
       });
     }
 
-    const vehicle = await Vehicle.findOne({
+    const matches = await Vehicle.find({
       registrationNumber: registrationNumber.trim().toUpperCase(),
-    });
+    }).limit(2);
+    if (matches.length > 1) return res.status(409).json({message: "Multiple vehicles match. Resolve the duplicate registration before uploading."});
+    const [vehicle] = matches;
 
     if (!vehicle) {
       return res.status(404).json({
@@ -58,7 +61,7 @@ export const addPUC = async (req, res) => {
 
     const testDateObject = new Date(`${testDate}T00:00:00.000Z`);
 
-    if (Number.isNaN(testDateObject.getTime())) {
+    if (Number.isNaN(testDateObject.getTime()) || testDateObject > todayIST() || testDateObject.toISOString().slice(0,10) !== testDate) {
       return res.status(400).json({
         success: false,
         message: "Invalid test date.",
@@ -69,7 +72,7 @@ export const addPUC = async (req, res) => {
     const hcValue = Number(hc);
 
     if (
-      !Number.isFinite(coValue) ||
+      !String(co).trim() || !String(hc).trim() || !Number.isFinite(coValue) ||
       !Number.isFinite(hcValue) ||
       coValue < 0 ||
       hcValue < 0
@@ -80,7 +83,10 @@ export const addPUC = async (req, res) => {
       });
     }
 
-    const expiryDate = calculateExpiryDate(testDate);
+    const expiryDate = req.body.expiryDate ? new Date(req.body.expiryDate) : calculateExpiryDate(testDate);
+    if (!(expiryDate > testDateObject) || (req.body.expiryDate && expiryDate.toISOString().slice(0,10) !== req.body.expiryDate)) {
+      return res.status(400).json({message: "Enter the expiry date printed on the certificate."});
+    }
 
     const certificate = await PUCCertificate.create({
       user: vehicle.owner,
@@ -92,12 +98,16 @@ export const addPUC = async (req, res) => {
       hc: hcValue,
       certificateUrl: req.file.path,
       uploadedBy: req.user._id,
+      centre: req.body.centre,
     });
 
     // A new PUC starts a new compliance cycle.
-    await Vehicle.findByIdAndUpdate(vehicle._id, {
-      $set: { caughtByPolice: false },
-    });
+    if (vehicle.caughtByPolice && expiryDate >= todayIST()) {
+      const latest = await PUCCertificate.findOne({vehicle:vehicle._id}).sort(newest).select("_id");
+      if (latest?._id.equals(certificate._id)) {
+        await Vehicle.findByIdAndUpdate(vehicle._id, { $set: { caughtByPolice:false } });
+      }
+    }
 
     return res.status(201).json({
       success: true,
@@ -124,7 +134,7 @@ export const getPUCs = async (req, res) => {
       user: req.user._id,
     })
       .populate("vehicle")
-      .sort({ testDate: -1 });
+      .sort(newest);
 
     return res.status(200).json({
       success: true,
@@ -141,13 +151,7 @@ export const getPUCs = async (req, res) => {
 // Get vehicles forwarded to police after 10 complete grace days.
 export const getOverdueVehicles = async (req, res) => {
   try {
-    const today = new Date();
-
-    const todayUTC = Date.UTC(
-      today.getFullYear(),
-      today.getMonth(),
-      today.getDate()
-    );
+    const todayUTC = todayIST().getTime();
 
     // Expiry must be earlier than the date 10 days before today.
     // Example: expiry Nov 10 is forwarded on Nov 21.
@@ -155,10 +159,7 @@ export const getOverdueVehicles = async (req, res) => {
 
     const latestCertificates = await PUCCertificate.aggregate([
       {
-        $sort: {
-          testDate: -1,
-          createdAt: -1,
-        },
+        $sort: newest,
       },
       {
         $group: {

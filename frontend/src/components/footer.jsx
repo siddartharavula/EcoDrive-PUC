@@ -1,52 +1,30 @@
-
-import React from "react";
+import Brand from "./Brand";
 import { Link } from "react-router-dom";
+import { navigation } from "../navigation";
+import { container } from "../ui";
 
-const Footer = () => {
+export default function Footer({user, openChat}) {
   return (
-    <footer className="bg-gray-950 border-t border-gray-800 text-gray-400 px-6 md:px-16 py-10">
-
-      <div className="max-w-7xl mx-auto grid md:grid-cols-3 gap-10">
-
-        <div>
-          <h1 className="text-2xl font-bold text-green-500">
-            ecoDrive
-          </h1>
-          <p className="mt-4 leading-7 max-w-sm">
-            Promoting cleaner transportation through smart vehicle
-            emission tracking and timely PUC reminders.
-          </p>
-        </div>
-
-        <div>
-          <h2 className="text-white font-semibold text-lg mb-4">
-            Quick Links
-          </h2>
-
-          <div className="flex flex-col gap-3">
-            <Link className="hover:text-green-400" to="/">Home</Link>
-            <Link className="hover:text-green-400" to="/track">Track</Link>
-            <Link className="hover:text-green-400" to="/upload">Upload</Link>
-            <Link className="hover:text-green-400" to="/overdue">Overdue</Link>
+    <footer className="border-t border-white/10 bg-gray-950 py-10 pb-[calc(6rem+env(safe-area-inset-bottom))] text-sm text-slate-400 lg:pb-10">
+      <div className={container}>
+        <div className="grid gap-8 sm:grid-cols-3">
+          <div>
+            <Link to="/" className="text-2xl font-bold tracking-tight text-green-400"><Brand /></Link>
+            <p className="mt-3 max-w-sm leading-6">Keep your pollution certificates, test results and renewal dates together.</p>
+          </div>
+          <div className="flex flex-col items-start gap-3">
+            <h2 className="font-semibold text-white">Quick links</h2>
+            {navigation(user).map(link => <Link key={link.to} className="hover:text-green-300" to={link.to}>{link.label}</Link>)}
+            <button className="hover:text-green-300" onClick={openChat}>Ask <Brand /></button>
+          </div>
+          <div>
+            <h2 className="mb-3 font-semibold text-white">Contact</h2>
+            <a href="mailto:support@ecodrive.com" className="hover:text-green-300">support@ecodrive.com</a>
+            <p className="mt-3">Hyderabad, India</p>
           </div>
         </div>
-
-        <div>
-          <h2 className="text-white font-semibold text-lg mb-4">
-            Contact
-          </h2>
-          <p>support@ecodrive.com</p>
-          <p className="mt-3">Hyderabad, India</p>
-        </div>
-
+        <p className="mt-8 border-t border-white/10 pt-5">© 2026 <Brand /></p>
       </div>
-
-      <div className="max-w-7xl mx-auto border-t border-gray-800 mt-10 pt-6 text-center text-sm">
-        © 2026 ecoDrive. All Rights Reserved.
-      </div>
-
     </footer>
   );
-};
-
-export default Footer;
+}

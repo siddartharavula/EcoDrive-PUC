@@ -1,11 +1,15 @@
+import NightRoad from "../components/NightRoad";
 
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import Brand from "../components/Brand";
+import { canOpen } from "../navigation";
 
 const API_URL = "/api/auth";
 
 export default function Login() {
   const navigate = useNavigate();
+  const { state } = useLocation();
 
   const [isRegister, setIsRegister] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -193,8 +197,8 @@ export default function Login() {
 
       setSuccess(data.message || "Authentication successful!");
 
-      // Navigate to Home after successful login or registration.
-      navigate("/", { replace: true });
+      const next = state?.next;
+      navigate(typeof next === "string" && canOpen(next, authenticatedUser.role) ? next : "/", { replace: true });
 
     } catch (err) {
       console.error("Authentication error:", err);
@@ -208,317 +212,322 @@ export default function Login() {
   };
 
   const inputStyle =
-    "w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 text-white outline-none focus:border-green-500 transition placeholder-gray-500";
+    "w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 text-white outline-none focus:border-green-500 transition placeholder-gray-400 focus:ring-4 focus:ring-green-400/10";
 
   const labelStyle = "block text-sm text-gray-300 mb-2";
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white flex items-center justify-center px-4 py-10 relative">
+    <div className="relative grid min-h-dvh bg-gray-950 text-white lg:grid-cols-[minmax(31rem,45%)_1fr]">
 
       {/* Home Button */}
       <Link
         to="/"
-        className="absolute top-6 left-6 flex items-center gap-2 text-gray-300 hover:text-green-500 transition"
+        className="absolute top-5 left-5 z-10 lg:left-[2.5vw] flex items-center gap-2 text-gray-300 hover:text-green-500 transition"
       >
-        <span className="text-xl px-3 font-semibold rounded-lg text-gray-700 py-1 bg-green-500 border">
+        <span className="font-semibold text-green-400">
           ← Home
         </span>
       </Link>
 
-      <div className="w-full max-w-2xl bg-gray-950 border border-gray-800 rounded-2xl p-6 sm:p-10 shadow-xl">
+      <div className="flex items-center px-5 pt-18 pb-10 sm:px-12 lg:px-[5vw]">
+        <div className="mx-auto w-full max-w-xl">
 
-        {/* Logo */}
-        <Link to="/" className="block text-center mb-8">
-          <h1 className="text-3xl font-bold">
-            Eco<span className="text-green-500">Drive</span>
-          </h1>
+          {/* Logo */}
+          <Link to="/" className="block mb-7">
+            <h1 className="text-3xl font-bold">
+              <Brand />
+            </h1>
 
-          <p className="text-gray-400 text-sm mt-2">
-            Smart PUC Certificate Management
-          </p>
-        </Link>
 
-        {/* Heading */}
-        <div className="text-center mb-8">
-          <h2 className="text-2xl font-semibold">
-            {isRegister ? "Create Your Account" : "Welcome Back"}
-          </h2>
+          </Link>
 
-          <p className="text-gray-400 text-sm mt-2">
-            {isRegister
-              ? "Register to manage all your vehicles in one place."
-              : "Login to manage your PUC certificates."}
-          </p>
-        </div>
+          {/* Heading */}
+          <div className="mb-6">
+            <h2 className="text-3xl font-semibold tracking-tight">
+              {isRegister ? "Create Your Account" : "Welcome back"}
+            </h2>
 
-        {/* Login / Register Toggle */}
-        <div className="flex bg-gray-800 p-1 rounded-lg mb-8">
-          <button
-            type="button"
-            onClick={() => handleModeChange(false)}
-            className={`w-1/2 py-2 rounded-md transition ${
-              !isRegister
-                ? "bg-green-500 text-gray-950 font-semibold"
-                : "text-gray-400"
-            }`}
-          >
-            Login
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleModeChange(true)}
-            className={`w-1/2 py-2 rounded-md transition ${
-              isRegister
-                ? "bg-green-500 text-gray-950 font-semibold"
-                : "text-gray-400"
-            }`}
-          >
-            Register
-          </button>
-        </div>
-
-        {/* Error Message */}
-        {error && (
-          <div className="mb-5 rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-400">
-            {error}
+            <p className="text-gray-400 text-sm mt-2">
+              {isRegister
+                ? "Register to manage all your vehicles in one place."
+                : state?.next ? "Log in to continue to the page you requested." : "Log in to manage your PUC certificates."}
+            </p>
           </div>
-        )}
 
-        {/* Success Message */}
-        {success && (
-          <div className="mb-5 rounded-lg border border-green-500/40 bg-green-500/10 px-4 py-3 text-sm text-green-400">
-            {success}
+          {/* Login / Register Toggle */}
+          <div className="flex bg-gray-800 p-1 rounded-lg mb-8">
+            <button
+              type="button"
+              onClick={() => handleModeChange(false)}
+              className={`w-1/2 py-2 rounded-md transition ${
+                !isRegister
+                  ? "bg-green-500 text-gray-950 font-semibold"
+                  : "text-gray-400"
+              }`}
+            >
+              Login
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleModeChange(true)}
+              className={`w-1/2 py-2 rounded-md transition ${
+                isRegister
+                  ? "bg-green-500 text-gray-950 font-semibold"
+                  : "text-gray-400"
+              }`}
+            >
+              Register
+            </button>
           </div>
-        )}
 
-        <form onSubmit={handleSubmit} className="space-y-5">
+          {/* Error Message */}
+          {error && (
+            <div className="mb-5 rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-400">
+              {error}
+            </div>
+          )}
 
-          {/* Registration Fields */}
-          {isRegister && (
-            <>
-              <div>
-                <label className={labelStyle}>Full Name *</label>
+          {/* Success Message */}
+          {success && (
+            <div className="mb-5 rounded-lg border border-green-500/40 bg-green-500/10 px-4 py-3 text-sm text-green-400">
+              {success}
+            </div>
+          )}
 
-                <input
-                  type="text"
-                  name="name"
-                  value={form.name}
-                  onChange={handleChange}
-                  placeholder="Enter your full name"
-                  className={inputStyle}
-                  autoComplete="name"
-                  required
-                />
-              </div>
+          <form onSubmit={handleSubmit} className="space-y-5">
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            {/* Registration Fields */}
+            {isRegister && (
+              <>
                 <div>
-                  <label className={labelStyle}>Phone Number *</label>
+                  <label className={labelStyle}>Full Name *</label>
 
                   <input
-                    type="tel"
-                    name="phone"
-                    value={form.phone}
+                    type="text"
+                    name="name"
+                    value={form.name}
                     onChange={handleChange}
-                    placeholder="10-digit phone number"
-                    maxLength={10}
+                    placeholder="Enter your full name"
                     className={inputStyle}
-                    autoComplete="tel"
+                    autoComplete="name"
                     required
                   />
                 </div>
 
-                <div>
-                  <label className={labelStyle}>Email Address *</label>
-
-                  <input
-                    type="email"
-                    name="email"
-                    value={form.email}
-                    onChange={handleChange}
-                    placeholder="example@email.com"
-                    className={inputStyle}
-                    autoComplete="email"
-                    required
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className={labelStyle}>
-                  Driving Licence Number *
-                </label>
-
-                <input
-                  type="text"
-                  name="licenceNumber"
-                  value={form.licenceNumber}
-                  onChange={handleChange}
-                  placeholder="Enter driving licence number"
-                  className={inputStyle}
-                  required
-                />
-              </div>
-
-              {/* Structured Address */}
-              <div>
-                <label className={labelStyle}>Residential Address *</label>
-
-                <div className="space-y-3">
-                  <input
-                    type="text"
-                    name="houseNumber"
-                    value={form.houseNumber}
-                    onChange={handleChange}
-                    placeholder="House / Flat Number"
-                    className={inputStyle}
-                    required
-                  />
-
-                  <input
-                    type="text"
-                    name="street"
-                    value={form.street}
-                    onChange={handleChange}
-                    placeholder="Street / Locality"
-                    className={inputStyle}
-                    required
-                  />
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <input
-                      type="text"
-                      name="city"
-                      value={form.city}
-                      onChange={handleChange}
-                      placeholder="City"
-                      className={inputStyle}
-                      required
-                    />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                  <div>
+                    <label className={labelStyle}>Phone Number *</label>
 
                     <input
-                      type="text"
-                      name="state"
-                      value={form.state}
+                      type="tel"
+                      name="phone"
+                      value={form.phone}
                       onChange={handleChange}
-                      placeholder="State"
+                      placeholder="10-digit phone number"
+                      maxLength={10}
                       className={inputStyle}
+                      autoComplete="tel"
                       required
                     />
                   </div>
 
+                  <div>
+                    <label className={labelStyle}>Email Address *</label>
+
+                    <input
+                      type="email"
+                      name="email"
+                      value={form.email}
+                      onChange={handleChange}
+                      placeholder="example@email.com"
+                      className={inputStyle}
+                      autoComplete="email"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className={labelStyle}>
+                    Driving Licence Number *
+                  </label>
+
                   <input
                     type="text"
-                    name="pinCode"
-                    value={form.pinCode}
+                    name="licenceNumber"
+                    value={form.licenceNumber}
                     onChange={handleChange}
-                    placeholder="6-digit PIN code"
-                    maxLength={6}
+                    placeholder="Enter driving licence number"
                     className={inputStyle}
                     required
                   />
                 </div>
+
+                {/* Structured Address */}
+                <div>
+                  <label className={labelStyle}>Residential Address *</label>
+
+                  <div className="space-y-3">
+                    <input
+                      type="text"
+                      name="houseNumber"
+                      value={form.houseNumber}
+                      onChange={handleChange}
+                      placeholder="House / Flat Number"
+                      className={inputStyle}
+                      required
+                    />
+
+                    <input
+                      type="text"
+                      name="street"
+                      value={form.street}
+                      onChange={handleChange}
+                      placeholder="Street / Locality"
+                      className={inputStyle}
+                      required
+                    />
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <input
+                        type="text"
+                        name="city"
+                        value={form.city}
+                        onChange={handleChange}
+                        placeholder="City"
+                        className={inputStyle}
+                        required
+                      />
+
+                      <input
+                        type="text"
+                        name="state"
+                        value={form.state}
+                        onChange={handleChange}
+                        placeholder="State"
+                        className={inputStyle}
+                        required
+                      />
+                    </div>
+
+                    <input
+                      type="text"
+                      name="pinCode"
+                      value={form.pinCode}
+                      onChange={handleChange}
+                      placeholder="6-digit PIN code"
+                      maxLength={6}
+                      className={inputStyle}
+                      required
+                    />
+                  </div>
+                </div>
+              </>
+            )}
+
+            {/* Login Identifier */}
+            {!isRegister && (
+              <div>
+                <label className={labelStyle}>
+                  Email / Phone / Licence Number *
+                </label>
+
+                <input
+                  type="text"
+                  name="loginIdentifier"
+                  value={form.loginIdentifier}
+                  onChange={handleChange}
+                  placeholder="Enter email, phone or licence number"
+                  className={inputStyle}
+                  autoComplete="username"
+                  required
+                />
               </div>
-            </>
-          )}
+            )}
 
-          {/* Login Identifier */}
-          {!isRegister && (
+            {/* Password */}
             <div>
-              <label className={labelStyle}>
-                Email / Phone / Licence Number *
-              </label>
+              <label className={labelStyle}>Password *</label>
 
-              <input
-                type="text"
-                name="loginIdentifier"
-                value={form.loginIdentifier}
-                onChange={handleChange}
-                placeholder="Enter email, phone or licence number"
-                className={inputStyle}
-                autoComplete="username"
-                required
-              />
+              <div className="relative">
+                <input
+                  type={showPassword ? "text" : "password"}
+                  name="password"
+                  value={form.password}
+                  onChange={handleChange}
+                  placeholder="Enter your password"
+                  className={`${inputStyle} pr-20`}
+                  autoComplete={
+                    isRegister ? "new-password" : "current-password"
+                  }
+                  minLength={8}
+                  required
+                />
+
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-sm text-green-500 hover:text-green-400"
+                >
+                  {showPassword ? "Hide" : "Show"}
+                </button>
+              </div>
             </div>
-          )}
 
-          {/* Password */}
-          <div>
-            <label className={labelStyle}>Password *</label>
+            {/* Confirm Password */}
+            {isRegister && (
+              <div>
+                <label className={labelStyle}>Confirm Password *</label>
 
-            <div className="relative">
-              <input
-                type={showPassword ? "text" : "password"}
-                name="password"
-                value={form.password}
-                onChange={handleChange}
-                placeholder="Enter your password"
-                className={`${inputStyle} pr-20`}
-                autoComplete={
-                  isRegister ? "new-password" : "current-password"
-                }
-                minLength={8}
-                required
-              />
+                <input
+                  type={showPassword ? "text" : "password"}
+                  name="confirmPassword"
+                  value={form.confirmPassword}
+                  onChange={handleChange}
+                  placeholder="Re-enter your password"
+                  className={inputStyle}
+                  autoComplete="new-password"
+                  minLength={8}
+                  required
+                />
+              </div>
+            )}
 
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-4 top-1/2 -translate-y-1/2 text-sm text-green-500 hover:text-green-400"
-              >
-                {showPassword ? "Hide" : "Show"}
-              </button>
-            </div>
-          </div>
+            {/* Submit */}
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full bg-green-500 hover:bg-green-400 disabled:bg-gray-600 disabled:cursor-not-allowed text-gray-950 font-semibold py-3 rounded-lg transition"
+            >
+              {loading
+                ? "Please wait..."
+                : isRegister
+                  ? "Create Account"
+                  : "Login"}
+            </button>
+          </form>
 
-          {/* Confirm Password */}
-          {isRegister && (
-            <div>
-              <label className={labelStyle}>Confirm Password *</label>
+          {/* Switch Mode */}
+          <p className="text-center text-gray-400 text-sm mt-7">
+            {isRegister
+              ? "Already have an account?"
+              : "Don't have an account?"}
 
-              <input
-                type={showPassword ? "text" : "password"}
-                name="confirmPassword"
-                value={form.confirmPassword}
-                onChange={handleChange}
-                placeholder="Re-enter your password"
-                className={inputStyle}
-                autoComplete="new-password"
-                minLength={8}
-                required
-              />
-            </div>
-          )}
-
-          {/* Submit */}
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full bg-green-500 hover:bg-green-400 disabled:bg-gray-600 disabled:cursor-not-allowed text-gray-950 font-semibold py-3 rounded-lg transition"
-          >
-            {loading
-              ? "Please wait..."
-              : isRegister
-                ? "Create Account"
-                : "Login"}
-          </button>
-        </form>
-
-        {/* Switch Mode */}
-        <p className="text-center text-gray-400 text-sm mt-7">
-          {isRegister
-            ? "Already have an account?"
-            : "Don't have an account?"}
-
-          <button
-            type="button"
-            onClick={() => handleModeChange(!isRegister)}
-            className="text-green-500 ml-2 font-medium hover:underline"
-          >
-            {isRegister ? "Login" : "Register"}
-          </button>
-        </p>
+            <button
+              type="button"
+              onClick={() => handleModeChange(!isRegister)}
+              className="text-green-500 ml-2 font-medium hover:underline"
+            >
+              {isRegister ? "Login" : "Register"}
+            </button>
+          </p>
+        </div>
+      </div>
+      <div className="relative hidden lg:block">
+        <div className="sticky top-0 h-dvh overflow-hidden border-l border-white/10">
+          <NightRoad backdrop />
+        </div>
       </div>
     </div>
   );

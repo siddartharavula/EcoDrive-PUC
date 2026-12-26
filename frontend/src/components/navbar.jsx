@@ -1,200 +1,93 @@
-
-import React, { useEffect, useState } from "react";
+import Brand from "./Brand";
+import { endSession } from "../useSession";
+import { navigation } from "../navigation";
+import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import Icon from "./Icon";
 import Logo from "../assets/logo.png";
+import { container, primary } from "../ui";
 
-const Navbar = () => {
-  const location = useLocation();
+export default function Navbar({user, alerts, openChat}) {
+  const {pathname} = useLocation();
   const navigate = useNavigate();
+  const [expanded, setExpanded] = useState(false);
+  const links = navigation(user);
+  const count = alerts.unread?.length || 0;
+  const owner = ["user","admin"].includes(user?.role);
+  const isActive = to => to === "/insights/report"
+    ? ["/insights/report", "/insights/verify", "/insights/audit", "/insights/history"].includes(pathname)
+    : pathname === to;
 
-  const [user, setUser] = useState(null);
-  const [dropdownOpen, setDropdownOpen] = useState(false);
+  function logout() {
+    setExpanded(false);
+    endSession(localStorage.getItem("ecodriveToken"));
+    navigate("/login", {replace:true});
+  }
 
-  useEffect(() => {
-    const loadUser = () => {
-      try {
-        const token = localStorage.getItem("ecodriveToken");
-        const savedUser = localStorage.getItem("ecodriveUser");
-
-        if (!token || !savedUser) {
-          setUser(null);
-          return;
-        }
-
-        const parsedUser = JSON.parse(savedUser);
-
-        setUser({
-          ...parsedUser,
-          role: parsedUser.role?.trim().toLowerCase(),
-        });
-      } catch (error) {
-        console.error("Error loading user:", error);
-        setUser(null);
-      }
-    };
-
-    loadUser();
-
-    // Update navbar when login/logout changes are announced.
-    window.addEventListener("storage", loadUser);
-    window.addEventListener("ecodrive-auth-change", loadUser);
-
-    return () => {
-      window.removeEventListener("storage", loadUser);
-      window.removeEventListener("ecodrive-auth-change", loadUser);
-    };
-  }, [location.pathname]);
-
-  const roleLinks = {
-    user: [
-      { name: "Home", path: "/" },
-      { name: "Track", path: "/track" },
-    ],
-
-    puc_updater: [
-      { name: "Home", path: "/" },
-      { name: "Upload", path: "/upload" },
-    ],
-
-    police: [
-      { name: "Home", path: "/" },
-      { name: "Overdue", path: "/overdue" },
-    ],
-
-    admin: [
-      { name: "Home", path: "/" },
-      { name: "Track", path: "/track" },
-      { name: "Upload", path: "/upload" },
-      { name: "Overdue", path: "/overdue" },
-    ],
-  };
-
-  const links = user
-    ? roleLinks[user.role] || [{ name: "Home", path: "/" }]
-    : [{ name: "Home", path: "/" }];
-
-  const handleLogout = () => {
-    localStorage.removeItem("ecodriveToken");
-    localStorage.removeItem("ecodriveUser");
-
-    setUser(null);
-    setDropdownOpen(false);
-
-    window.dispatchEvent(new Event("ecodrive-auth-change"));
-
-    navigate("/login");
-  };
-
-  return (
-    <nav className="sticky top-0 z-50 bg-gray-950 border-b border-gray-800 px-6 md:px-12 py-4">
-      <div className="mx-auto flex justify-between items-center">
-
-        {/* Logo */}
-        <Link to="/" className="flex items-center gap-3">
-          <img
-            src={Logo}
-            alt="EcoDrive Logo"
-            className="w-10 h-10 object-contain"
-          />
-
-          <h1 className="text-2xl font-bold text-green-500">
-            ecoDrive
-          </h1>
+  return <>
+    <header className="sticky top-0 z-40 border-b border-white/10 bg-gray-950/90 backdrop-blur-xl">
+      <div className={container + " flex h-16 items-center gap-3 lg:h-18"}>
+        <Link to="/" className="flex items-center gap-2 text-xl font-bold tracking-tight text-green-400 sm:text-2xl">
+          <img src={Logo} alt="" className="size-8 object-contain mix-blend-screen sm:size-10" />
+          <Brand />
         </Link>
-
-        {/* Navigation links */}
-        <div className="hidden md:flex items-center gap-4">
-          {links.map((link) => (
-            <Link
-              key={link.path}
-              to={link.path}
-              className={`px-5 py-2 rounded-xl border font-medium transition ${
-                location.pathname === link.path
-                  ? "bg-green-500 text-white border-green-500"
-                  : "text-gray-300 border-gray-800 hover:bg-gray-800 hover:text-green-400"
-              }`}
-            >
-              {link.name}
+        <nav aria-label="Main" className="ml-5 hidden h-full items-center gap-4 lg:flex xl:ml-10 xl:gap-7">
+          {links.map(({to,label,icon}) =>
+            <Link key={to} to={to} aria-current={isActive(to) ? "page" : undefined}
+              className="flex h-full items-center gap-2 whitespace-nowrap border-b-2 border-transparent pt-0.5 text-sm font-medium text-slate-300 transition hover:text-white aria-[current=page]:border-green-400 aria-[current=page]:text-green-300">
+              <Icon name={icon} className="hidden size-4 xl:block" />{label}
             </Link>
-          ))}
-        </div>
-
-        {/* User dropdown / Login */}
-        <div className="relative">
-          {!user ? (
-            <Link
-              to="/login"
-              className="bg-gray-800 border border-gray-700 text-white px-5 py-2 rounded-lg hover:bg-green-500 hover:border-green-500 transition"
-            >
-              Log In
-            </Link>
-          ) : (
-            <>
-              <button
-                type="button"
-                onClick={() => setDropdownOpen((prev) => !prev)}
-                className="flex items-center gap-2 bg-gray-800 border border-gray-700 text-white px-5 py-2 rounded-lg hover:border-green-500 transition"
-                aria-expanded={dropdownOpen}
-                aria-haspopup="true"
-              >
-                <span className="text-green-400 font-semibold">
-                  {user.name}
-                </span>
-
-                <span className="text-gray-400 text-sm">
-                  {dropdownOpen ? "▲" : "▼"}
-                </span>
-              </button>
-
-              {dropdownOpen && (
-                <div className="absolute right-0 mt-3 w-56 bg-gray-900 border border-gray-700 rounded-xl shadow-xl overflow-hidden">
-
-                  <div className="px-4 py-3 border-b border-gray-800">
-                    <p className="text-white font-semibold truncate">
-                      {user.name}
-                    </p>
-
-                    <p className="text-gray-400 text-xs truncate mt-1">
-                      {user.email}
-                    </p>
-
-                    <p className="text-green-400 text-xs mt-2 capitalize">
-                      {user.role?.replace("_", " ") || "Unknown role"}
-                    </p>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={handleLogout}
-                    className="w-full text-left px-4 py-3 text-red-400 hover:bg-gray-800 transition font-medium"
-                  >
-                    Log Out
-                  </button>
-                </div>
-              )}
-            </>
           )}
+          {user?.role === "admin" && <Link className="text-sm font-medium text-slate-300 hover:text-white" to="/upload">Upload</Link>}
+          {user?.role === "admin" && <Link className="text-sm font-medium text-slate-300 hover:text-white" to="/overdue">Overdue</Link>}
+        </nav>
+        <div className="ml-auto flex items-center gap-2 sm:gap-4">
+          {pathname !== "/insights/assistant" && (
+            <button onClick={openChat} aria-haspopup="dialog"
+              className="hidden min-h-10 items-center gap-2 whitespace-nowrap rounded-lg border border-green-300/25 px-3 text-sm text-slate-200 transition hover:border-green-300/60 hover:bg-green-300/5 lg:flex">
+              <Icon name="chat" className="size-5 text-green-400" />
+              <span>Ask <Brand /></span>
+            </button>
+          )}
+          {owner && <Link to="/insights/inbox" aria-label={`Notifications, ${count} unread`}
+            className="relative rounded-full p-2.5 text-slate-200 hover:bg-white/10 hover:text-green-300">
+            <Icon name="bell" className="size-5.5" />
+            {count > 0 && <span className="absolute -top-0.5 -right-0.5 min-w-4 rounded-full bg-green-400 px-1 text-center text-xs font-bold text-gray-950">{count}</span>}
+          </Link>}
+          {!user ? <Link to="/login" className={primary}>Log in <Icon name="arrow" className="size-4"/></Link> :
+            <div className="relative" onKeyDown={e => {if (e.key === "Escape") setExpanded(false);}}
+              onBlur={e => {if (!e.currentTarget.contains(e.relatedTarget)) setExpanded(false);}}>
+              <button aria-label="Account menu" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}
+                className="flex items-center gap-2 rounded-full border border-white/15 bg-white/5 p-1 pr-3 text-sm hover:border-green-400/60">
+                <span className="grid size-8 place-items-center rounded-full bg-green-400/20 font-semibold text-green-300">{user.name?.[0]?.toUpperCase()}</span>
+                <span className="hidden max-w-24 truncate xl:block">{user.name}</span>
+                <span aria-hidden="true">⌄</span>
+              </button>
+              {expanded && <div onClick={() => setExpanded(false)}
+                className="absolute right-0 mt-3 grid w-60 gap-1 rounded-2xl border border-white/15 bg-gray-900 p-3 text-sm shadow-xl">
+                <strong className="truncate px-2">{user.name}</strong>
+                <span className="mb-2 truncate px-2 text-slate-400">{user.email}</span>
+                {user.role === "admin" && <>
+                  <Link className="rounded-lg p-3 hover:bg-white/5" to="/upload">Upload certificate</Link>
+                  <Link className="rounded-lg p-3 hover:bg-white/5" to="/overdue">Overdue vehicles</Link>
+                </>}
+                <Link className="rounded-lg p-3 hover:bg-white/5" to="/insights/verify">Check a certificate</Link>
+                <button onClick={logout} className="rounded-lg p-3 text-left text-rose-300 hover:bg-white/5">Log out</button>
+              </div>}
+            </div>}
         </div>
       </div>
-
-      {/* Mobile navigation */}
-      <div className="flex md:hidden items-center justify-center gap-2 mt-4 flex-wrap">
-        {links.map((link) => (
-          <Link
-            key={link.path}
-            to={link.path}
-            className={`px-4 py-2 rounded-lg border text-sm font-medium transition ${
-              location.pathname === link.path
-                ? "bg-green-500 text-white border-green-500"
-                : "text-gray-300 border-gray-800 hover:bg-gray-800"
-            }`}
-          >
-            {link.name}
-          </Link>
-        ))}
-      </div>
+    </header>
+    <nav aria-label="Mobile" className="fixed inset-x-0 bottom-0 z-40 flex border-t border-white/10 bg-gray-950/95 px-1 pb-[env(safe-area-inset-bottom)] text-[11px] font-semibold text-slate-300 backdrop-blur-lg sm:text-sm lg:hidden">
+      {links.map(({to,label,icon}) =>
+        <Link key={to} to={to} aria-current={isActive(to) ? "page" : undefined}
+          className="flex min-h-16 flex-1 flex-col items-center justify-center gap-1 aria-[current=page]:text-green-300">
+          <Icon name={icon} />{icon === "pin" ? "Centres" : icon === "car" ? "Vehicles" : label}
+        </Link>
+      )}
+      <button onClick={openChat} className="flex flex-1 flex-col items-center justify-center gap-1 text-green-300">
+        <Icon name="chat" />Chat
+      </button>
     </nav>
-  );
-};
-
-export default Navbar;
+  </>;
+}

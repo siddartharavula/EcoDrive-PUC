@@ -29,6 +29,7 @@ const protect = async (req, res, next) => {
     }
 
     req.user = user;
+    req.sessionExpiresAt = decoded.exp ? decoded.exp * 1000 : null;
     next();
   } catch (error) {
     return res.status(401).json({

@@ -1,7 +1,8 @@
+import { container } from "../ui";
 
-import React, { useEffect, useState } from "react";
-import Navbar from "../components/navbar";
-import Footer from "../components/footer";
+import React, { useCallback, useEffect, useState } from "react";
+import Icon from "../components/Icon";
+import { Link } from "react-router-dom";
 
 const initialForm = {
   registrationNumber: "",
@@ -47,7 +48,7 @@ const Track = () => {
 
     const expiry = Date.UTC(year, month - 1, day);
 
-    const today = new Date();
+    const today = new Date(Date.now() + 19800000);
     const todayUTC = Date.UTC(
       today.getUTCFullYear(),
       today.getUTCMonth(),
@@ -74,7 +75,7 @@ const Track = () => {
   };
 
   // Fetch vehicles and PUC certificates.
-  const fetchVehicles = async () => {
+  const fetchVehicles = useCallback(async () => {
     try {
       setLoading(true);
       setError("");
@@ -106,17 +107,8 @@ const Track = () => {
       const vehicleList = vehicleData.vehicles || [];
       const certificateList = pucData.certificates || [];
 
-      // createdAt represents the upload time, so it determines which
-      // certificate is the latest. testDate is only a tie-breaker.
-      const sortedCertificates = [...certificateList].sort((a, b) => {
-        const uploadDifference =
-          new Date(b.createdAt || b.testDate) -
-          new Date(a.createdAt || a.testDate);
-
-        if (uploadDifference !== 0) return uploadDifference;
-        return new Date(b.testDate) - new Date(a.testDate);
-      });
-
+      // The API sorts by test date, then upload time.
+      const sortedCertificates = certificateList;
       const vehiclesWithPUC = vehicleList.map((vehicle) => {
         const latestCertificate = sortedCertificates.find(
           (certificate) => {
@@ -141,7 +133,7 @@ const Track = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [token]);
 
   useEffect(() => {
     if (!token) {
@@ -151,7 +143,7 @@ const Track = () => {
     }
 
     fetchVehicles();
-  }, []);
+  }, [token, fetchVehicles]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -247,19 +239,18 @@ const Track = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white">
-      <Navbar />
+    <div className="min-h-[calc(100dvh-4.5rem)] bg-radial-[at_15%_0%] from-emerald-950/50 via-gray-900 to-gray-900 wrap-anywhere">
 
-      <main className="max-w-7xl mx-auto px-6 md:px-12 py-12">
+      <main className={container + " py-8 lg:py-10"}>
         {/* Page heading */}
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-5 mb-10">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-5 mb-7">
           <div>
-            <h1 className="text-3xl md:text-4xl font-bold">
-              Track Your <span className="text-green-500">Vehicles</span>
+            <h1 className="text-3xl md:text-4xl font-bold tracking-tight">
+              My <span className="text-green-400">vehicles</span>
             </h1>
 
             <p className="text-gray-400 mt-3">
-              Monitor your vehicle information and PUC certificate status.
+              Check your certificate and see when your next test is due.
             </p>
           </div>
 
@@ -270,9 +261,9 @@ const Track = () => {
               setSuccess("");
               setModalOpen(true);
             }}
-            className="bg-green-500 hover:bg-green-600 text-white px-6 py-3 rounded-xl font-semibold transition flex items-center gap-2"
+            className="bg-green-400 hover:bg-green-300 text-green-950 px-6 py-3 rounded-xl font-semibold transition flex items-center gap-2"
           >
-            <i className="fa-solid fa-plus"></i>
+            <Icon name="plus" className="inline-block size-5"/>
             Add Vehicle
           </button>
         </div>
@@ -293,7 +284,7 @@ const Track = () => {
         {/* Loading */}
         {loading && (
           <div className="text-center py-20 text-gray-400">
-            <i className="fa-solid fa-spinner fa-spin text-3xl mb-4"></i>
+            <span className="mx-auto mb-4 block size-8 rounded-full border-2 border-green-400 border-t-transparent motion-safe:animate-spin" />
             <p>Loading your vehicles...</p>
           </div>
         )}
@@ -301,7 +292,7 @@ const Track = () => {
         {/* Empty state */}
         {!loading && !error && vehicles.length === 0 && (
           <div className="bg-gray-800 border border-gray-700 rounded-xl p-12 text-center">
-            <i className="fa-solid fa-car text-green-500 text-5xl mb-5"></i>
+            <Icon name="car" className="mx-auto mb-5 size-12 text-green-400"/>
 
             <h2 className="text-xl font-semibold">
               No Vehicles Registered
@@ -313,7 +304,7 @@ const Track = () => {
 
             <button
               onClick={() => setModalOpen(true)}
-              className="mt-6 bg-green-500 hover:bg-green-600 px-6 py-3 rounded-lg font-semibold transition"
+              className="mt-6 bg-green-400 hover:bg-green-300 text-green-950 px-6 py-3 rounded-lg font-semibold transition"
             >
               Add Your First Vehicle
             </button>
@@ -322,7 +313,7 @@ const Track = () => {
 
         {/* Vehicle cards */}
         {!loading && vehicles.length > 0 && (
-          <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-7">
+          <div className="grid gap-5 md:grid-cols-[repeat(auto-fit,minmax(21rem,1fr))]">
             {vehicles.map((vehicle) => {
               const certificate = vehicle.pucCertificate;
 
@@ -347,13 +338,13 @@ const Track = () => {
                   panel: "bg-green-500/10 border-green-500/20",
                   text: "text-green-400",
                   date: "text-green-400",
-                  button: "bg-green-500 hover:bg-green-600",
+                  button: "bg-green-400 hover:bg-green-300 text-green-950",
                 },
                 warning: {
                   panel: "bg-green-500/10 border-green-500/20",
                   text: "text-green-400",
                   date: "text-green-400",
-                  button: "bg-green-500 hover:bg-green-600",
+                  button: "bg-green-400 hover:bg-green-300 text-green-950",
                 },
                 expired_pending: {
                   panel: "bg-orange-500/10 border-orange-500/30",
@@ -386,70 +377,72 @@ const Track = () => {
               return (
                 <div
                   key={vehicle._id}
-                  className="bg-gray-800 border border-gray-700 rounded-2xl p-6 hover:border-green-500/60 transition"
+                  className="group min-w-0 rounded-2xl border border-white/10 bg-slate-800/50 p-6 transition hover:border-green-500/60 md:only:grid md:only:grid-cols-2 md:only:gap-8"
                 >
-                  {/* Vehicle heading */}
-                  <div className="flex justify-between items-start">
-                    <div className="flex items-center gap-3">
-                      <div className="bg-green-500/10 text-green-400 w-12 h-12 rounded-xl flex items-center justify-center text-xl">
-                        <i className="fa-solid fa-car"></i>
+                  <div>
+                    {/* Vehicle heading */}
+                    <div className="flex justify-between items-start">
+                      <div className="flex items-center gap-3">
+                        <div className="bg-green-500/10 text-green-400 w-12 h-12 rounded-xl flex items-center justify-center text-xl">
+                          <Icon name="car" className="inline-block size-5"/>
+                        </div>
+
+                        <div>
+                          <h2 className="font-bold text-lg">
+                            {vehicle.manufacturer} {vehicle.model}
+                          </h2>
+
+                          <p className="text-gray-400 text-sm">
+                            {vehicle.vehicleType}
+                          </p>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteVehicle(vehicle._id)}
+                        title="Delete vehicle"
+                        className="text-gray-500 hover:text-red-400 transition"
+                      >
+                        <Icon name="trash" className="inline-block size-5"/>
+                      </button>
+                    </div>
+
+                    {/* Registration number */}
+                    <div className="mt-6 bg-gray-900 border border-gray-700 rounded-lg p-4 text-center">
+                      <p className="text-xs text-gray-400 mb-1">
+                        REGISTRATION NUMBER
+                      </p>
+
+                      <h3 className="text-xl font-bold tracking-wider text-white">
+                        {vehicle.registrationNumber}
+                      </h3>
+                    </div>
+
+                    {/* Vehicle information */}
+                    <div className="grid grid-cols-2 gap-4 mt-5">
+                      <div>
+                        <p className="text-slate-400 text-xs">Fuel Type</p>
+                        <p className="text-gray-200 mt-1">
+                          {vehicle.fuelType}
+                        </p>
                       </div>
 
                       <div>
-                        <h2 className="font-bold text-lg">
-                          {vehicle.manufacturer} {vehicle.model}
-                        </h2>
-
-                        <p className="text-gray-400 text-sm">
-                          {vehicle.vehicleType}
+                        <p className="text-slate-400 text-xs">
+                          Manufacturing Year
+                        </p>
+                        <p className="text-gray-200 mt-1">
+                          {vehicle.manufacturingYear}
                         </p>
                       </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteVehicle(vehicle._id)}
-                      title="Delete vehicle"
-                      className="text-gray-500 hover:text-red-400 transition"
-                    >
-                      <i className="fa-solid fa-trash"></i>
-                    </button>
-                  </div>
-
-                  {/* Registration number */}
-                  <div className="mt-6 bg-gray-900 border border-gray-700 rounded-lg p-4 text-center">
-                    <p className="text-xs text-gray-400 mb-1">
-                      REGISTRATION NUMBER
-                    </p>
-
-                    <h3 className="text-xl font-bold tracking-wider text-white">
-                      {vehicle.registrationNumber}
-                    </h3>
-                  </div>
-
-                  {/* Vehicle information */}
-                  <div className="grid grid-cols-2 gap-4 mt-5">
-                    <div>
-                      <p className="text-gray-500 text-xs">Fuel Type</p>
-                      <p className="text-gray-200 mt-1">
-                        {vehicle.fuelType}
-                      </p>
-                    </div>
-
-                    <div>
-                      <p className="text-gray-500 text-xs">
-                        Manufacturing Year
-                      </p>
-                      <p className="text-gray-200 mt-1">
-                        {vehicle.manufacturingYear}
-                      </p>
                     </div>
                   </div>
 
                   {/* PUC information */}
-                  <div className="mt-6 border-t border-gray-700 pt-5">
+                  <div className="mt-6 border-t border-gray-700 pt-5 md:group-only:mt-0 md:group-only:border-t-0 md:group-only:border-l md:group-only:pt-0 md:group-only:pl-8">
                     <div className="flex items-center gap-2">
-                      <i className="fa-solid fa-file-circle-check text-green-400"></i>
+                      <Icon name="file" className="inline-block size-5 text-green-400"/>
                       <span className="font-semibold">PUC Status</span>
                     </div>
 
@@ -464,6 +457,7 @@ const Track = () => {
                           No PUC certificate has been uploaded for this
                           vehicle.
                         </p>
+                        <Link className="mt-3 inline-flex text-sm font-semibold text-green-300" to="/insights/centres">Find a testing centre →</Link>
                       </div>
                     )}
 
@@ -476,15 +470,7 @@ const Track = () => {
                         <div
                           className={`flex items-center gap-2 ${currentStatusStyle.text}`}
                         >
-                          <i
-                            className={`fa-solid ${
-                              pucStatus === "caught" || pucStatus === "valid"
-                                ? "fa-circle-check"
-                                : pucStatus === "warning"
-                                ? "fa-clock"
-                                : "fa-circle-exclamation"
-                            }`}
-                          ></i>
+                          <Icon name={pucStatus === "valid" ? "check" : "clock"} className="size-5 shrink-0"/>
 
                           <p className="font-semibold">
                             {pucStatus === "caught"
@@ -542,7 +528,7 @@ const Track = () => {
 
                             <div className="grid grid-cols-2 gap-3">
                               <div className="bg-gray-900 rounded-lg p-3">
-                                <p className="text-gray-500 text-xs">
+                                <p className="text-slate-400 text-xs">
                                   CO Level
                                 </p>
 
@@ -552,7 +538,7 @@ const Track = () => {
                               </div>
 
                               <div className="bg-gray-900 rounded-lg p-3">
-                                <p className="text-gray-500 text-xs">
+                                <p className="text-slate-400 text-xs">
                                   HC Level
                                 </p>
 
@@ -569,9 +555,9 @@ const Track = () => {
                               href={certificate.certificateUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className={`flex items-center justify-center gap-2 text-white font-semibold py-2.5 px-4 rounded-lg transition mt-3 ${currentStatusStyle.button}`}
+                              className={`flex items-center justify-center gap-2 font-semibold py-2.5 px-4 rounded-lg transition mt-3 ${currentStatusStyle.button}`}
                             >
-                              <i className="fa-solid fa-file-pdf"></i>
+                              <Icon name="file" className="inline-block size-5"/>
                               View Certificate
                             </a>
                           )}
@@ -608,9 +594,9 @@ const Track = () => {
                 type="button"
                 onClick={closeModal}
                 disabled={saving}
-                className="text-gray-400 hover:text-white text-xl"
+                aria-label="Close form" className="text-gray-400 hover:text-white p-2"
               >
-                <i className="fa-solid fa-xmark"></i>
+                <Icon name="close" className="inline-block size-5"/>
               </button>
             </div>
 
@@ -749,7 +735,7 @@ const Track = () => {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-6 py-3 rounded-lg bg-green-500 hover:bg-green-600 text-white font-semibold transition disabled:opacity-60"
+                  className="px-6 py-3 rounded-lg bg-green-400 hover:bg-green-300 text-green-950 font-semibold transition disabled:opacity-60"
                 >
                   {saving ? "Adding..." : "Add Vehicle"}
                 </button>
@@ -758,8 +744,6 @@ const Track = () => {
           </div>
         </div>
       )}
-
-      <Footer />
     </div>
   );
 };
