@@ -31,6 +31,7 @@ Edit `backend/.env` using [the example file](backend/.env.example) as a guide. K
 | `PORT` | Use `5050` to match the development proxy. |
 | `MONGODB_URI` | A connection string for your database, such as `mongodb://127.0.0.1:27017/ecodrive` for a local server. |
 | `JWT_SECRET` | A long, random, private value for signing login tokens. |
+| `RESEND_API_KEY`, `OTP_EMAIL_FROM` | For email codes, supply a [Resend](https://resend.com/docs/api-reference/emails/send-email) API key and an authorised sender address, such as `ecoDrive <security@yourdomain.com>`. |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Credentials from the same Cloudinary account. |
 | `GROQ_API_KEY` | Optional server key for Groq. Leave blank to use local answers. |
 | `OLLAMA_MODEL` | Keep `off` for direct answers without a model, or specify an installed Ollama model when Groq is disabled. |
@@ -67,6 +68,16 @@ Visitors can browse the home page, use **PUC centres** and register at `/login`.
 | Administrator (`admin`) | All of these pages, corrections for any upload and management of verified centre listings |
 
 Opening a private URL such as `/track` while signed out redirects to login. After sign-in, the app returns the user to the requested page if their role allows it. The backend checks the session and permissions separately. Login tokens expire after seven days.
+
+### Password recovery and changes
+
+Configure `RESEND_API_KEY` and `OTP_EMAIL_FROM` in `backend/.env` and restart the API. Missing email credentials show an unavailable message. Before enabling recovery for existing accounts, check that the registered email addresses belong to the account holders. Registration does not verify ownership.
+
+- **Forgot password?** on the login page opens `/forgot-password`. Enter the registered email address. The public response keeps registration status private.
+- **Account menu → Change password** opens `/change-password` for every signed-in role. The server sends the code to the account’s saved email address.
+- Enter the latest six-digit code and the new password twice. Passwords must have at least eight characters and fit within 72 UTF-8 bytes. After success, sign in again on each device.
+
+Each code expires after ten minutes or five guesses. A new code replaces the previous one. Each account can request one email code per minute and up to five in 15 minutes. If a code doesn’t arrive, check the registered email, spam folder and provider delivery status.
 
 ## Certificate workflow
 
@@ -105,7 +116,7 @@ Owners see their own vehicles. Testing staff, police and admins see totals acros
 
 The inbox shows the current renewal reminder and reports uploaded or corrected in the last 30 days. Reminder stages begin at 30, 14, 7 and 1 day before expiry, on the expiry date and after expiry. A result links to test history. A renewal reminder links to the centre finder.
 
-The app checks for updates every minute while open and when the window regains focus. Choose **Enable browser alerts** in **Notifications** and allow the browser permission to see optional alerts. Read status and preferences are specific to the account and browser. The app does not send email, SMS or background alerts after it closes.
+The app checks for updates every minute while open and when the window regains focus. Choose **Enable browser alerts** in **Notifications** and allow the browser permission to see optional alerts. Read status and preferences are specific to the account and browser. Certificate reminders do not use email, SMS or background alerts after the app closes.
 
 ### Test history
 
@@ -160,7 +171,7 @@ The React 19 frontend uses Vite, React Router and Tailwind CSS 4. The Node.js ba
 
 | Base path | Operations |
 | --- | --- |
-| `/api/auth` | Register, log in and check the current session |
+| `/api/auth` | Register, log in, check the current session, request password codes and reset or change a password |
 | `/api/vehicles` | Add, list and remove the account’s vehicles |
 | `/api/puc` | Upload certificates, list personal reports, review overdue vehicles and mark vehicles as caught |
 | `/api/insights` | Fetch reports and alerts, verify certificates, review and correct uploads, ask questions and manage centre listings |
@@ -173,19 +184,27 @@ Run these checks from the project root after installing both sets of dependencie
 npm.cmd run lint --prefix frontend
 npm.cmd run build --prefix frontend
 node --test frontend/tests/navigation.test.js
-node --test backend/tests/assistant.test.js backend/tests/groq.test.js backend/tests/insights.test.js
+node --test backend/tests/assistant.test.js backend/tests/groq.test.js backend/tests/insights.test.js backend/tests/password.test.js
 ```
 
-The tests cover page permissions, assistant answers, follow-ups, Groq failures and renewal dates. The isolated API test is skipped unless `ECO_TEST_MONGOD` points to a local MongoDB server executable. To include it, adjust this example path to match your MongoDB installation and rerun the API tests.
+The tests cover page permissions, password routes, assistant answers, follow-ups, Groq failures and renewal dates. The isolated API tests are skipped unless `ECO_TEST_MONGOD` points to a local MongoDB server executable. To include them, adjust this example path to match your MongoDB installation and rerun the API tests.
 
 ```powershell
 $env:ECO_TEST_MONGOD = "C:\Program Files\MongoDB\Server\8.2\bin\mongod.exe"
-node --test backend/tests/insights.test.js
+node --test backend/tests/insights.test.js backend/tests/password.test.js
 ```
 
-The integration test starts a temporary MongoDB instance with sample users. Tests simulate Groq requests and Cloudinary uploads. They do not need production credentials.
+Each integration test starts a temporary MongoDB instance with sample users. Tests simulate email delivery, Groq requests and Cloudinary uploads. They do not need production credentials.
 
 ## Deployment
+
+### Vercel frontend and Render backend
+
+The [Vercel rewrites](frontend/vercel.json) forward `/api` to Render and serve React routes such as `/forgot-password`. Keep `SERVE_FRONTEND` unset or false on Render for this setup.
+
+Add `RESEND_API_KEY` and `OTP_EMAIL_FROM` under **Environment** in the Render backend service and deploy the latest code. Keep the key on Render only. For emails to all users, [verify your sending domain](https://resend.com/domains) and use a sender address on that domain. Gmail addresses can receive codes. Resend’s test sender `onboarding@resend.dev` only delivers to the inbox associated with the Resend account.
+
+### Single server
 
 Express can serve the website and API from one address. Keep the `frontend` and `backend` directories together, install dependencies and configure the backend as above. Stop the development API first if it is using the same port.
 

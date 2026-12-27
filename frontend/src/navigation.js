@@ -1,5 +1,6 @@
 // Keep sign-in redirects, private pages and dashboard tabs in sync.
 const access = {
+  "/change-password": "signed-in",
   "/track": ["user", "admin"],
   "/upload": ["puc_updater", "admin"],
   "/overdue": ["police", "admin"],
@@ -12,7 +13,7 @@ const access = {
 };
 
 export function canOpen(path, role) {
-  if (path === "/" || path === "/insights/centres") return true;
+  if (path === "/" || path === "/insights/centres" || path === "/forgot-password") return true;
   if (!role || !Object.hasOwn(access, path)) return false;
   return access[path] === "signed-in" || access[path].includes(role);
 }

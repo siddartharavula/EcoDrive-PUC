@@ -2,6 +2,14 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { canOpen, navigation } from "../src/navigation.js";
 
+test("recovery is public and every signed-in role can change its password", () => {
+  assert.ok(canOpen("/forgot-password", null));
+  assert.equal(canOpen("/change-password", null), false);
+  for (const role of ["user", "admin", "police", "puc_updater"]) {
+    assert.ok(canOpen("/change-password", role));
+  }
+});
+
 test("visitors can open the homepage and testing centres", () => {
   for (const path of ["/", "/insights/centres"]) assert.equal(canOpen(path, null), true);
   for (const path of ["/track", "/upload", "/overdue", "/insights/report", "/insights/assistant",

@@ -21,10 +21,11 @@ const protect = async (req, res, next) => {
     // This means role changes in Atlas take effect immediately.
     const user = await User.findById(decoded.userId);
 
-    if (!user) {
+    // Existing accounts and tokens start at version zero.
+    if (!user || (decoded.sessionVersion ?? 0) !== user.sessionVersion) {
       return res.status(401).json({
         success: false,
-        message: "User no longer exists.",
+        message: "Session expired. Please log in again.",
       });
     }
 

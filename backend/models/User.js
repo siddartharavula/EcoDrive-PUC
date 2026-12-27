@@ -32,6 +32,22 @@ const userSchema = new mongoose.Schema(
       select: false,
     },
 
+    sessionVersion: { type: Number, default: 0 },
+    passwordOtp: {
+      type: new mongoose.Schema({
+        scope: String,
+        digest: String,
+        expiresAt: Date,
+        attempts: Number,
+      }),
+      select: false,
+    },
+    otpRequests: {
+      type: [{ _id: false, channel: String, at: Date }],
+      default: undefined,
+      select: false,
+    },
+
     licenceNumber: {
       type: String,
       required: [true, "Licence number is required"],
@@ -79,12 +95,12 @@ const userSchema = new mongoose.Schema(
   }
 );
 
-// Hash password only when it is modified.
+// Atomic password updates do not run save hooks.
+export const hashPassword = password => bcrypt.hash(password, 10);
+
 userSchema.pre("save", async function () {
   if (!this.isModified("password")) return;
-
-  const salt = await bcrypt.genSalt(10);
-  this.password = await bcrypt.hash(this.password, salt);
+  this.password = await hashPassword(this.password);
 });
 
 // Compare entered password with hashed password.

@@ -1,9 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
-import { mkdtempDisposableSync } from "node:fs";
-import { tmpdir } from "node:os";
-import path from "node:path";
+import { connectTestDatabase } from "./testDatabase.js";
 import { Writable } from "node:stream";
 import mongoose from "mongoose";
 import jwt from "jsonwebtoken";
@@ -28,21 +25,7 @@ test("registration retrieval isolates the requested vehicle",()=>{
 });
 
 test("isolated MongoDB workflow", {skip:!process.env.ECO_TEST_MONGOD},async t=>{
-  const temp = mkdtempDisposableSync(path.join(tmpdir(),"ecodrive-mongo-"));
-  const folder = temp.path;
-  const port = 35000 + Math.floor(Math.random()*10000);
-  const db = spawn(process.env.ECO_TEST_MONGOD,["--dbpath",folder,"--bind_ip","127.0.0.1","--port",String(port),"--logpath",path.join(folder,"mongo.log")],{stdio:"ignore",windowsHide:true});
-  t.after(async()=>{
-    await mongoose.disconnect();
-    if(db.exitCode===null && db.pid) {
-      const closed = new Promise(resolve=>db.once("close",resolve));
-      db.kill();
-      await closed;
-    }
-    if(path.dirname(folder) === path.resolve(tmpdir()) && path.basename(folder).startsWith("ecodrive-mongo-")) temp.remove();
-  });
-  await mongoose.connect("mongodb://127.0.0.1:"+port+"/eco_test",{serverSelectionTimeoutMS:10000,autoIndex:false});
-  assert.equal((await mongoose.connection.db.admin().serverStatus()).pid,db.pid);
+  await connectTestDatabase(t);
   Object.assign(process.env,{SERVE_FRONTEND:process.env.ECO_BROWSER_TEST ? "true":"false",JWT_SECRET:"synthetic-test-session",OLLAMA_MODEL:"off",GROQ_API_KEY:"",CLOUDINARY_API_KEY:"test",CLOUDINARY_API_SECRET:"test",CLOUDINARY_CLOUD_NAME:"test"});
   const {default:app}=await import("../app.js");
   const {default:cloud}=await import("../config/cloudinary.js");

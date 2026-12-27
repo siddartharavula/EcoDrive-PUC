@@ -1,8 +1,6 @@
-import NightRoad from "../components/NightRoad";
-
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import Brand from "../components/Brand";
+import AuthLayout from "../components/AuthLayout";
 import { canOpen } from "../navigation";
 
 const API_URL = "/api/auth";
@@ -15,7 +13,7 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
+  const [success, setSuccess] = useState(state?.passwordUpdated ? "Password updated. Log in with your new password." : "");
 
   const [form, setForm] = useState({
     name: "",
@@ -217,30 +215,7 @@ export default function Login() {
   const labelStyle = "block text-sm text-gray-300 mb-2";
 
   return (
-    <div className="relative grid min-h-dvh bg-gray-950 text-white lg:grid-cols-[minmax(31rem,45%)_1fr]">
-
-      {/* Home Button */}
-      <Link
-        to="/"
-        className="absolute top-5 left-5 z-10 lg:left-[2.5vw] flex items-center gap-2 text-gray-300 hover:text-green-500 transition"
-      >
-        <span className="font-semibold text-green-400">
-          ← Home
-        </span>
-      </Link>
-
-      <div className="flex items-center px-5 pt-18 pb-10 sm:px-12 lg:px-[5vw]">
-        <div className="mx-auto w-full max-w-xl">
-
-          {/* Logo */}
-          <Link to="/" className="block mb-7">
-            <h1 className="text-3xl font-bold">
-              <Brand />
-            </h1>
-
-
-          </Link>
-
+    <AuthLayout>
           {/* Heading */}
           <div className="mb-6">
             <h2 className="text-3xl font-semibold tracking-tight">
@@ -448,11 +423,20 @@ export default function Login() {
 
             {/* Password */}
             <div>
-              <label className={labelStyle}>Password *</label>
+              <div className="mb-2 flex items-center justify-between gap-2 text-sm">
+                <label htmlFor="password" className="text-gray-300">Password *</label>
+                {!isRegister && (
+                  <Link to="/forgot-password" state={{ next: state?.next, identifier: form.loginIdentifier }}
+                    className="font-medium text-green-400 hover:underline">
+                    Forgot password?
+                  </Link>
+                )}
+              </div>
 
               <div className="relative">
                 <input
                   type={showPassword ? "text" : "password"}
+                  id="password"
                   name="password"
                   value={form.password}
                   onChange={handleChange}
@@ -522,13 +506,6 @@ export default function Login() {
               {isRegister ? "Login" : "Register"}
             </button>
           </p>
-        </div>
-      </div>
-      <div className="relative hidden lg:block">
-        <div className="sticky top-0 h-dvh overflow-hidden border-l border-white/10">
-          <NightRoad backdrop />
-        </div>
-      </div>
-    </div>
+    </AuthLayout>
   );
 }

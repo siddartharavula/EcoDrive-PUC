@@ -9,6 +9,7 @@ import Footer from "./components/footer";
 import Chat from "./components/Chat";
 import Home from "./pages/Home";
 import Login from "./pages/Login";
+import Password from "./pages/Password";
 import Insights from "./pages/Insights";
 import Overdue from "./pages/Overdue";
 import Track from "./pages/Track";
@@ -42,7 +43,7 @@ export default function App() {
   const dialog = useRef(null);
   const alerts = useAlerts(user?.id);
   const chatPage = pathname === "/insights/assistant";
-  const login = pathname === "/login";
+  const login = ["/login", "/forgot-password", "/change-password"].includes(pathname);
 
   useEffect(() => {
     dialog.current?.close();
@@ -63,7 +64,9 @@ export default function App() {
       <Routes key={user?.id || "guest"}>
         <Route path="/" element={<Home user={user} />} />
         <Route path="/login" element={<Login />} />
+        <Route path="/forgot-password" element={<Password />} />
         <Route element={<AccessGate session={session} />}>
+          <Route path="/change-password" element={<Password session={session} />} />
           <Route path="/track" element={<Track />} />
           <Route path="/upload" element={<Upload />} />
           <Route path="/overdue" element={<Overdue />} />

@@ -58,5 +58,5 @@ export function useSession() {
   if (!token) return {user:null};
   if (session?.token !== token || session.attempt !== attempt) return {checking:true};
   if (session.error) return {error:true, retry:() => setAttempt(n => n+1)};
-  return {user:session.user};
+  return {user:session.user, token};
 }

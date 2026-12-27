@@ -72,6 +72,7 @@ export default function Navbar({user, alerts, openChat}) {
                   <Link className="rounded-lg p-3 hover:bg-white/5" to="/overdue">Overdue vehicles</Link>
                 </>}
                 <Link className="rounded-lg p-3 hover:bg-white/5" to="/insights/verify">Check a certificate</Link>
+                <Link className="rounded-lg p-3 hover:bg-white/5" to="/change-password">Change password</Link>
                 <button onClick={logout} className="rounded-lg p-3 text-left text-rose-300 hover:bg-white/5">Log out</button>
               </div>}
             </div>}
